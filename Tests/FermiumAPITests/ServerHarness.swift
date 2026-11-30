@@ -2,6 +2,7 @@ import CryptoKit
 import FermiumAPI
 import FermiumCore
 import Foundation
+import os
 import Testing
 
 enum SampleAPI {
@@ -65,20 +66,20 @@ enum SampleAPI {
 }
 
 final class Harness: Sendable {
-    let port: Int
+    private let boundPort = OSAllocatedUnfairLock(initialState: 0)
     let server: APIServer
     let tokenURL: URL
     let directory: URL
 
+    var port: Int { boundPort.withLock { $0 } }
     var token: String { server.state.snapshot.token }
 
     init(description: APIDescription = SampleAPI.description, handler: any APIHandler = SampleAPI.Handler(), limits: APILimits? = nil,
          docs: APIDocs = SampleAPI.docs, mcp: MCPConfiguration? = nil) throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("fermium-api-\(UUID().uuidString)", isDirectory: true)
         tokenURL = directory.appendingPathComponent("token")
-        port = RawHTTP.freePort()
         let configuration = APIConfiguration(
-            port: port,
+            port: 0,
             identity: SampleAPI.identity,
             tokenStore: TokenStore(url: tokenURL),
             limits: limits ?? APILimits(maxBodyBytes: 64 * 1024 * 1024, requestsPerMinute: 120, buckets: ["print": 30]),
@@ -90,7 +91,8 @@ final class Harness: Sendable {
     }
 
     func start() async throws {
-        try await server.start()
+        let bound = try await server.start()
+        boundPort.withLock { $0 = bound }
     }
 
     func stop() async {

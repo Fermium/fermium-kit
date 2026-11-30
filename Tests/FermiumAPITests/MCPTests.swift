@@ -126,7 +126,7 @@ struct ToolReply {
 
 private func runMCP(_ configuration: MCPConfiguration? = MCPSample.configuration(), _ body: (Harness) async throws -> Void) async throws {
     let h = try Harness(mcp: configuration)
-    try await h.server.start()
+    try await h.start()
     do {
         try await body(h)
     } catch {
@@ -136,7 +136,8 @@ private func runMCP(_ configuration: MCPConfiguration? = MCPSample.configuration
     await h.stop()
 }
 
-@Suite(.serialized) struct MCPSessionTests {
+extension ServerTests {
+struct MCPSessionTests {
     @Test func sessionLifecycle() async throws {
         try await runMCP { h in
             var mcp = MCPClient(h)
@@ -219,7 +220,7 @@ private func runMCP(_ configuration: MCPConfiguration? = MCPSample.configuration
     }
 }
 
-@Suite(.serialized) struct MCPToolTests {
+struct MCPToolTests {
     @Test func textImageAndErrorTools() async throws {
         try await runMCP { h in
             var mcp = MCPClient(h)
@@ -283,7 +284,7 @@ private func runMCP(_ configuration: MCPConfiguration? = MCPSample.configuration
     }
 }
 
-@Suite(.serialized) struct MCPGuardTests {
+struct MCPGuardTests {
     @Test func tokenHostBodyAndMethodRefusals() async throws {
         try await runMCP { h in
             let ping = Data(MCPClient.json(["jsonrpc": "2.0", "id": 1, "method": "ping"]).utf8)
@@ -347,7 +348,9 @@ private func runMCP(_ configuration: MCPConfiguration? = MCPSample.configuration
     }
 }
 
-extension ServerDocsAndSwitchTests {
+}
+
+extension ServerTests.ServerDocsAndSwitchTests {
     @Test func sessionsAndRefusalsAreLogged() async throws {
         let support = FileManager.default.temporaryDirectory.appendingPathComponent("fermium-mcp-log-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: support) }
