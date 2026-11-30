@@ -138,7 +138,7 @@ actor MCPSessions {
 
     private static func listing(_ tool: MCPTool) -> Tool {
         let schema = tool.inputSchema.json { $0 }.serialized()
-        let value = (try? JSONDecoder().decode(Value.self, from: Data(schema.utf8))) ?? .object(["type": "object"])
+        let value = (try? JSONDecoder().decode(MCP.Value.self, from: Data(schema.utf8))) ?? .object(["type": "object"])
         let hints = tool.annotations.map {
             Tool.Annotations(readOnlyHint: $0.readOnly, destructiveHint: $0.destructive, idempotentHint: $0.idempotent, openWorldHint: $0.openWorld)
         } ?? Tool.Annotations()
@@ -177,7 +177,7 @@ actor MCPSessions {
 }
 
 extension JSONValue {
-    init(_ value: Value) {
+    init(_ value: MCP.Value) {
         switch value {
         case .null: self = .null
         case .bool(let b): self = .bool(b)
