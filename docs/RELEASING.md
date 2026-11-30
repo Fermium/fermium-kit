@@ -103,7 +103,7 @@ Pin `kit-ref` to the same tag as the `uses:` ref, so the workflow and the script
 | `stamp-plist` | `true` | stamp `CFBundleShortVersionString` and `CFBundleVersion` into `plist` before building; set `false` when the build script generates its own Info.plist from `VERSION` and `BUILD_NUMBER` |
 | `swiftpm-cache` | `false` | cache the SwiftPM checkouts and artifacts between runs |
 | `dry-run` | `false` | see below |
-| `release-notes` | empty | sent to the website as the release notes; the caller may pass an expression, for example `${{ github.event.head_commit.message }}` |
+| `release-notes` | empty | plain text used first as the release notes; ignored when empty or when it starts with `http` |
 
 ### mac-ci.yml inputs
 
@@ -112,6 +112,34 @@ Pin `kit-ref` to the same tag as the `uses:` ref, so the workflow and the script
 ### ios-ci.yml inputs
 
 `xcode`, `runner`, `scheme` and `project`. It runs `swift test` on the package and, when `scheme` is set, builds that scheme for the iOS simulator.
+
+## Release notes
+
+Every release carries short plain text notes, never a URL. They go to the website as `releaseNotes` and are the GitHub Release body. `scripts/release-notes.sh <version>` picks the first usable source:
+
+1. The `release-notes` input
+2. `RELEASE_NOTES.md` in the app repo root; when it has a section headed `## <version>` only that section's body is used, otherwise the whole file
+3. The annotated tag message
+4. The subject of the tagged commit
+
+A source that is empty or only a URL is skipped. The text is cut to 1500 characters, heading `#` markers are removed and bullets become `- `. A dry run prints the notes and publishes nothing. `publish-fermium.sh` refuses notes that start with `http://` or `https://`.
+
+To write them, put them in `RELEASE_NOTES.md` or in the tag message (`git tag -a vX.Y.Z -m ...`):
+
+- Use plain, active voice and keep it short
+- Write one bullet per change, starting with a verb
+- Leave the full stop off single-line items
+- Do not use em or en dashes
+- Do not link to a changelog
+
+Example:
+
+    ## 1.2.3
+
+    - Fix the menu bar icon missing after sleep
+    - Add a shortcut to copy the last result
+
+`scripts/test-release-notes.sh` covers the four sources and the URL rejection, and runs in the kit's CI.
 
 ## Signing and notarisation
 

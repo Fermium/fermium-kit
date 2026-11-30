@@ -27,6 +27,8 @@ jobs:
           for f in scripts/*.sh; do
             bash -n "$f"
           done
+      - name: release notes tests
+        run: bash scripts/test-release-notes.sh
   swift:
     runs-on: macos-26
     timeout-minutes: 30

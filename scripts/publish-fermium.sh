@@ -4,6 +4,10 @@ set -euo pipefail
 ED_SIGNATURE="${ED_SIGNATURE:-}"
 RELEASE_NOTES="${RELEASE_NOTES:-}"
 DIST="${DIST:-dist}"
+if [[ "$RELEASE_NOTES" =~ ^[[:space:]]*https?:// ]]; then
+  echo "release notes must be plain text, not a URL" >&2
+  exit 1
+fi
 API="https://fermium.ltd.uk/api/apps/$SLUG/releases/$VERSION"
 file="$(ls "$DIST"/*.dmg 2>/dev/null | head -1 || true)"
 [[ -n "$file" ]] || file="$(ls "$DIST"/*.zip | head -1)"

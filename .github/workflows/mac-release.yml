@@ -80,8 +80,11 @@ jobs:
       build: ${{ github.run_number }}
       artifact_sha256: ${{ steps.package.outputs.artifact_sha256 }}
       ed_signature: ${{ steps.sparkle.outputs.signature }}
+      notes: ${{ steps.notes.outputs.notes }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/checkout@v7
         with:
           repository: Fermium/fermium-kit
@@ -113,6 +116,25 @@ jobs:
           fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "VERSION=${version}" >> "$GITHUB_ENV"
+      - name: Release notes
+        id: notes
+        env:
+          INPUT_NOTES: ${{ inputs.release-notes }}
+        run: |
+          git fetch --tags --force
+          if [[ "$DRY_RUN" == true ]]; then
+            notes="$(REF_NAME=HEAD .kit/scripts/release-notes.sh "$VERSION")"
+          else
+            notes="$(REF_NAME="$GITHUB_REF_NAME" .kit/scripts/release-notes.sh "$VERSION")"
+          fi
+          echo "Release notes:"
+          printf '%s\n' "$notes"
+          delim="notes_$(openssl rand -hex 16)"
+          {
+            echo "notes<<${delim}"
+            printf '%s\n' "$notes"
+            echo "${delim}"
+          } >> "$GITHUB_OUTPUT"
       - name: Stamp the version
         if: inputs.stamp-plist
         env:
@@ -199,9 +221,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TITLE: ${{ needs.build.outputs.name }} ${{ needs.build.outputs.version }}
+          NOTES: ${{ needs.build.outputs.notes }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
-            --title "$TITLE"
+          printf '%s\n' "$NOTES" > "$RUNNER_TEMP/notes.txt"
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --notes-file "$RUNNER_TEMP/notes.txt" --title "$TITLE"
 
   publish-website:
     needs: build
@@ -231,7 +255,7 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
           BUILD: ${{ needs.build.outputs.build }}
           ED_SIGNATURE: ${{ needs.build.outputs.ed_signature }}
-          RELEASE_NOTES: ${{ inputs.release-notes }}
+          RELEASE_NOTES: ${{ needs.build.outputs.notes }}
         run: .kit/scripts/publish-fermium.sh
 
   bump-tap:
