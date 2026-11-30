@@ -19,6 +19,7 @@ Push a tag `vX.Y.Z` on `main`. The app's `release.yml` calls `mac-release.yml` f
 | `PLIST` | `Resources/Info.plist` | the Info.plist the version is stamped into |
 | `ARTIFACT` | `dmg` | `dmg` builds a DMG and a zip, `zip` builds only the zip |
 | `BUILD_SCRIPT` | `scripts/build-app.sh` | the script that builds `build/<NAME>.app`, run from the repo root with `VERSION`, `BUILD_NUMBER` and `UNIVERSAL` exported; `BUILD_NUMBER` is the workflow run number, or 1 locally |
+| `APP_PATH` | `build/<NAME>.app` | where the build script leaves the app, for builds that write elsewhere, for example `build/release/Peel Good Inc.app` |
 | `UNIVERSAL` | `0` | `1` is passed to `build-app.sh` to ask for a universal binary |
 
 The DMG layout reads these optional keys, or the same names from the environment:
@@ -100,6 +101,7 @@ Pin `kit-ref` to the same tag as the `uses:` ref, so the workflow and the script
 | `formula` | empty | name of a formula in `packaging/homebrew/` to bump next to the cask, with the tag's source archive as its url |
 | `plist` | `Resources/Info.plist` | the Info.plist to stamp |
 | `stamp-plist` | `true` | stamp `CFBundleShortVersionString` and `CFBundleVersion` into `plist` before building; set `false` when the build script generates its own Info.plist from `VERSION` and `BUILD_NUMBER` |
+| `swiftpm-cache` | `false` | cache the SwiftPM checkouts and artifacts between runs |
 | `dry-run` | `false` | see below |
 | `release-notes` | empty | sent to the website as the release notes; the caller may pass an expression, for example `${{ github.event.head_commit.message }}` |
 
@@ -135,6 +137,8 @@ Every release is signed with Developer ID Application: Fermium LTD (26GT67Z7CV) 
 | `TAP_GITHUB_TOKEN` | fine-grained token with Contents read and write on the tap only |
 
 The first five are org secrets. On GitHub Free they reach only public repos, so private repos carry the same five as repo secrets. The other three are per app.
+
+The signing keychain also holds the Developer ID G2 intermediate certificate, fetched from Apple, in case the .p12 was exported without its chain.
 
 A release without the signing secrets fails rather than ship an unsigned build. Without `SPARKLE_ED_KEY` the release builds but is not offered as an update. Without `FERMIUM_PUBLISH_TOKEN` or `TAP_GITHUB_TOKEN` the job warns and skips.
 

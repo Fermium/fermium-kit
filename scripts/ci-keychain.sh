@@ -15,6 +15,8 @@ P12="$RUNNER_TEMP/developer-id.p12"
 printf '%s' "$DEVELOPER_ID_P12" | base64 --decode > "$P12"
 security import "$P12" -k "$KC" -P "$DEVELOPER_ID_P12_PASSWORD" -f pkcs12 -T /usr/bin/codesign -T /usr/bin/security >/dev/null
 rm -f "$P12"
+curl -fsSL https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer -o "$RUNNER_TEMP/DeveloperIDG2CA.cer"
+security import "$RUNNER_TEMP/DeveloperIDG2CA.cer" -k "$KC" || true
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KC_PASS" "$KC" >/dev/null
 security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
 ID="$(security find-identity -v -p codesigning "$KC" | awk '/Developer ID Application/ {print $2; exit}')"

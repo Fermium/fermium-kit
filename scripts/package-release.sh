@@ -18,7 +18,7 @@ export KIT_SCRIPTS="$KIT"
 export VERSION
 export BUILD_NUMBER="${BUILD_NUMBER:-${GITHUB_RUN_NUMBER:-1}}"
 "$BUILD_SCRIPT" >&2
-APP="build/$NAME.app"
+APP="${APP_PATH:-build/$NAME.app}"
 DMG="$DIST/$STEM-$VERSION.dmg"
 ZIP="$DIST/$STEM-$VERSION.zip"
 mkdir -p "$DIST"

@@ -42,6 +42,9 @@ on:
       stamp-plist:
         type: boolean
         default: true
+      swiftpm-cache:
+        type: boolean
+        default: false
     secrets:
       DEVELOPER_ID_P12:
         required: false
@@ -135,6 +138,16 @@ jobs:
             exit 1
           fi
           .kit/scripts/ci-keychain.sh
+      - name: Cache SwiftPM
+        if: inputs.swiftpm-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .build/checkouts
+            .build/artifacts
+            ~/Library/Caches/org.swift.swiftpm
+          key: swiftpm-${{ runner.os }}-${{ inputs.xcode }}-${{ hashFiles('**/Package.resolved') }}
+          restore-keys: swiftpm-${{ runner.os }}-${{ inputs.xcode }}-
       - name: Test
         if: inputs.run-tests
         run: swift test
