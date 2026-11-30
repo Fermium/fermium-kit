@@ -13,6 +13,7 @@ NAME="${NAME:-$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$PLIST")}"
 STEM="${STEM:-${NAME// /}}"
 ARTIFACT="${ARTIFACT:-dmg}"
 export UNIVERSAL="${UNIVERSAL:-0}"
+export KIT_SCRIPTS="$KIT"
 scripts/build-app.sh >&2
 APP="build/$NAME.app"
 DMG="$DIST/$STEM-$VERSION.dmg"
