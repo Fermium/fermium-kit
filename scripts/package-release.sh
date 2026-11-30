@@ -12,9 +12,12 @@ PLIST="${PLIST:-Resources/Info.plist}"
 NAME="${NAME:-$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$PLIST")}"
 STEM="${STEM:-${NAME// /}}"
 ARTIFACT="${ARTIFACT:-dmg}"
+BUILD_SCRIPT="${BUILD_SCRIPT:-scripts/build-app.sh}"
 export UNIVERSAL="${UNIVERSAL:-0}"
 export KIT_SCRIPTS="$KIT"
-scripts/build-app.sh >&2
+export VERSION
+export BUILD_NUMBER="${BUILD_NUMBER:-${GITHUB_RUN_NUMBER:-1}}"
+"$BUILD_SCRIPT" >&2
 APP="build/$NAME.app"
 DMG="$DIST/$STEM-$VERSION.dmg"
 ZIP="$DIST/$STEM-$VERSION.zip"

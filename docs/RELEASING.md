@@ -4,7 +4,7 @@ Push a tag `vX.Y.Z` on `main`. The app's `release.yml` calls `mac-release.yml` f
 
 ## What an app provides
 
-- `scripts/build-app.sh`: builds `build/<NAME>.app`, run from the repo root
+- `scripts/build-app.sh` (or the script named by `BUILD_SCRIPT`): builds `build/<NAME>.app`, run from the repo root
 - `packaging/release.conf`: a shell file the kit sources
 - `Resources/Info.plist` (or the path set in the workflow): carries the version and build number, stamped from the tag
 - `packaging/homebrew/<slug>.rb`: the cask, copied to the tap with the version and hash filled in
@@ -18,6 +18,7 @@ Push a tag `vX.Y.Z` on `main`. The app's `release.yml` calls `mac-release.yml` f
 | `STEM` | `NAME` without spaces | file stem of the artifacts, for example `USBAtlas` gives `USBAtlas-1.2.3.dmg` |
 | `PLIST` | `Resources/Info.plist` | the Info.plist the version is stamped into |
 | `ARTIFACT` | `dmg` | `dmg` builds a DMG and a zip, `zip` builds only the zip |
+| `BUILD_SCRIPT` | `scripts/build-app.sh` | the script that builds `build/<NAME>.app`, run from the repo root with `VERSION`, `BUILD_NUMBER` and `UNIVERSAL` exported; `BUILD_NUMBER` is the workflow run number, or 1 locally |
 | `UNIVERSAL` | `0` | `1` is passed to `build-app.sh` to ask for a universal binary |
 
 The DMG layout reads these optional keys, or the same names from the environment:
@@ -98,8 +99,9 @@ Pin `kit-ref` to the same tag as the `uses:` ref, so the workflow and the script
 | `tap-required` | `false` | fail instead of warning when `TAP_GITHUB_TOKEN` is missing |
 | `formula` | empty | name of a formula in `packaging/homebrew/` to bump next to the cask, with the tag's source archive as its url |
 | `plist` | `Resources/Info.plist` | the Info.plist to stamp |
+| `stamp-plist` | `true` | stamp `CFBundleShortVersionString` and `CFBundleVersion` into `plist` before building; set `false` when the build script generates its own Info.plist from `VERSION` and `BUILD_NUMBER` |
 | `dry-run` | `false` | see below |
-| `release-notes` | empty | sent to the website as the release notes |
+| `release-notes` | empty | sent to the website as the release notes; the caller may pass an expression, for example `${{ github.event.head_commit.message }}` |
 
 ### mac-ci.yml inputs
 
