@@ -1,0 +1,2975 @@
+{
+  "components" : {
+    "responses" : {
+      "E400" : {
+        "content" : {
+          "application/json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Error"
+            }
+          }
+        },
+        "description" : "The request is wrong"
+      },
+      "E401" : {
+        "content" : {
+          "application/json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Error"
+            }
+          }
+        },
+        "description" : "Missing or wrong token"
+      },
+      "E403" : {
+        "content" : {
+          "application/json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Error"
+            }
+          }
+        },
+        "description" : "Not allowed"
+      },
+      "E404" : {
+        "content" : {
+          "application/json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Error"
+            }
+          }
+        },
+        "description" : "Not found"
+      },
+      "E409" : {
+        "content" : {
+          "application/json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Error"
+            }
+          }
+        },
+        "description" : "Conflicts with the wall as it is"
+      },
+      "E429" : {
+        "content" : {
+          "application/json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Error"
+            }
+          }
+        },
+        "description" : "Too many requests; Retry-After says when to try again"
+      }
+    },
+    "schemas" : {
+      "ChangeSettings" : {
+        "description" : "Only the fields given change",
+        "properties" : {
+          "default_close_after_error" : {
+            "description" : "Seconds, 10 to 7 days, or never",
+            "oneOf" : [
+              {
+                "type" : "number"
+              },
+              {
+                "enum" : [
+                  "never"
+                ],
+                "type" : "string"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "default_expiry" : {
+            "description" : "Seconds, 60 to 30 days",
+            "minimum" : 60,
+            "type" : "number"
+          },
+          "default_message_size" : {
+            "enum" : [
+              "small",
+              "medium",
+              "large"
+            ],
+            "type" : "string"
+          },
+          "default_refresh" : {
+            "description" : "Seconds, 5 to 86400, or off",
+            "oneOf" : [
+              {
+                "type" : "number"
+              },
+              {
+                "enum" : [
+                  "off"
+                ],
+                "type" : "string"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "default_retry_after" : {
+            "description" : "Seconds, 5 to 3600",
+            "maximum" : 3600,
+            "minimum" : 5,
+            "type" : "number"
+          },
+          "display" : {
+            "description" : "A name from displays",
+            "type" : "string"
+          },
+          "shortcut" : {
+            "description" : "Like ⌃⌥⌘W or ctrl+opt+cmd+W, or null for none",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "start_at_login" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "Cleared" : {
+        "properties" : {
+          "removed" : {
+            "description" : "How many tiles went",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "removed"
+        ],
+        "type" : "object"
+      },
+      "ClosedTile" : {
+        "properties" : {
+          "closed_at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "closed_by" : {
+            "enum" : [
+              "expired",
+              "removed",
+              "failed",
+              "merged",
+              "cleared"
+            ],
+            "type" : "string"
+          },
+          "detail" : {
+            "description" : "Why, for failed and merged",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "urls" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "id",
+          "urls",
+          "label",
+          "closed_by",
+          "detail",
+          "closed_at"
+        ],
+        "type" : "object"
+      },
+      "CookieValues" : {
+        "description" : "An object of cookie names and values, or a list of {name, value, domain, path}",
+        "properties" : {
+
+        },
+        "type" : "object"
+      },
+      "CreateTile" : {
+        "properties" : {
+          "close_after_error" : {
+            "description" : "Seconds a page may keep failing before the tile closes, or never\nDefault from Settings",
+            "oneOf" : [
+              {
+                "type" : "number"
+              },
+              {
+                "enum" : [
+                  "never"
+                ],
+                "type" : "string"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "col" : {
+            "description" : "Left column, from 0\nGive it with row",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "col_span" : {
+            "description" : "Columns the tile covers\nDefault 1",
+            "maximum" : 8,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "cookies" : {
+            "allOf" : [
+              {
+                "$ref" : "#/components/schemas/CookieValues"
+              }
+            ],
+            "description" : "Cookies set for the page's host before it loads\nKept in the Keychain"
+          },
+          "expires" : {
+            "description" : "Seconds from now or an ISO 8601 time, at most 30 days\nDefault from Settings",
+            "oneOf" : [
+              {
+                "exclusiveMinimum" : 0,
+                "type" : "number"
+              },
+              {
+                "format" : "date-time",
+                "type" : "string"
+              },
+              {
+                "pattern" : "^[0-9.]+$",
+                "type" : "string"
+              }
+            ]
+          },
+          "headers" : {
+            "allOf" : [
+              {
+                "$ref" : "#/components/schemas/HeaderValues"
+              }
+            ],
+            "description" : "Headers the tile sends with each page load\nWallboard keeps the values in the Keychain and shows only the names"
+          },
+          "interval" : {
+            "description" : "Seconds each slideshow page shows, 3 to 86400\nDefault 30",
+            "maximum" : 86400,
+            "minimum" : 3,
+            "type" : "number"
+          },
+          "label" : {
+            "description" : "A short caption on an empty tile, bottom left\nnull removes it",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "refresh" : {
+            "description" : "Seconds between reloads, 5 to 86400, or off\nDefault from Settings",
+            "oneOf" : [
+              {
+                "type" : "number"
+              },
+              {
+                "enum" : [
+                  "off"
+                ],
+                "type" : "string"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "refresh_on_show" : {
+            "description" : "Reload when the wall shows again after Hide\nDefault false",
+            "type" : "boolean"
+          },
+          "retry_after" : {
+            "description" : "Seconds between retries when the page won't load, 5 to 3600\nDefault from Settings",
+            "maximum" : 3600,
+            "minimum" : 5,
+            "type" : "number"
+          },
+          "row" : {
+            "description" : "Top row, from 0\nGive it with col",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "row_span" : {
+            "description" : "Rows the tile covers\nDefault 1",
+            "maximum" : 8,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "url" : {
+            "description" : "http or https\nlocalhost:3000 gets http:// added\nLeave out for an empty tile",
+            "type" : "string"
+          },
+          "urls" : {
+            "description" : "Several pages for a slideshow, up to 10\nUse instead of url",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "wall" : {
+            "description" : "Wall id, like w2\nLeave out for the primary wall",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Credential" : {
+        "description" : "Names only: Wallboard never returns the values",
+        "properties" : {
+          "cookies" : {
+            "description" : "Cookie names",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "headers" : {
+            "description" : "Header names",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "host" : {
+            "description" : "The host and its subdomains",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "host",
+          "headers",
+          "cookies"
+        ],
+        "type" : "object"
+      },
+      "CredentialList" : {
+        "properties" : {
+          "credentials" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Credential"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "credentials"
+        ],
+        "type" : "object"
+      },
+      "CredentialNames" : {
+        "description" : "Names only: Wallboard never returns the values",
+        "properties" : {
+          "cookies" : {
+            "description" : "Cookie names",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "headers" : {
+            "description" : "Header names",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "headers",
+          "cookies"
+        ],
+        "type" : "object"
+      },
+      "Dismissed" : {
+        "properties" : {
+          "dismissed" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "dismissed"
+        ],
+        "type" : "object"
+      },
+      "Error" : {
+        "properties" : {
+          "error" : {
+            "properties" : {
+              "code" : {
+                "description" : "A stable code, like no_tile or occupied",
+                "type" : "string"
+              },
+              "message" : {
+                "description" : "What went wrong and what to do",
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "code",
+              "message"
+            ],
+            "type" : "object"
+          }
+        },
+        "required" : [
+          "error"
+        ],
+        "type" : "object"
+      },
+      "ExtendTile" : {
+        "description" : "Give expires or add_seconds",
+        "properties" : {
+          "add_seconds" : {
+            "description" : "Seconds to add",
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "expires" : {
+            "description" : "A new expiry: seconds from now or an ISO 8601 time",
+            "oneOf" : [
+              {
+                "exclusiveMinimum" : 0,
+                "type" : "number"
+              },
+              {
+                "format" : "date-time",
+                "type" : "string"
+              },
+              {
+                "pattern" : "^[0-9.]+$",
+                "type" : "string"
+              }
+            ]
+          }
+        },
+        "type" : "object"
+      },
+      "Grid" : {
+        "properties" : {
+          "cols" : {
+            "type" : "integer"
+          },
+          "free_slots" : {
+            "type" : "integer"
+          },
+          "rows" : {
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "rows",
+          "cols",
+          "free_slots"
+        ],
+        "type" : "object"
+      },
+      "HeaderValues" : {
+        "description" : "An object of header names and string values, like CF-Access-Client-Id and CF-Access-Client-Secret for a Cloudflare Access service token",
+        "properties" : {
+
+        },
+        "type" : "object"
+      },
+      "Health" : {
+        "properties" : {
+          "http" : {
+            "description" : "HTTP API is on",
+            "type" : "boolean"
+          },
+          "mcp" : {
+            "description" : "MCP server is on",
+            "type" : "boolean"
+          },
+          "port" : {
+            "type" : "integer"
+          },
+          "status" : {
+            "description" : "Always ok",
+            "enum" : [
+              "ok"
+            ],
+            "type" : "string"
+          },
+          "version" : {
+            "description" : "App version",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "status",
+          "version",
+          "http",
+          "mcp",
+          "port"
+        ],
+        "type" : "object"
+      },
+      "MergeTiles" : {
+        "properties" : {
+          "col" : {
+            "description" : "Left column, from 0\nGive it with row",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "col_span" : {
+            "description" : "Columns the tile covers\nDefault 1",
+            "maximum" : 8,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "row" : {
+            "description" : "Top row, from 0\nGive it with col",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "row_span" : {
+            "description" : "Rows the tile covers\nDefault 1",
+            "maximum" : 8,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "tile" : {
+            "description" : "The tile that takes the area, when several are inside\nWallboard removes the others",
+            "type" : "string"
+          },
+          "wall" : {
+            "description" : "Wall id, like w2\nLeave out for the primary wall",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "row",
+          "col",
+          "row_span",
+          "col_span"
+        ],
+        "type" : "object"
+      },
+      "Message" : {
+        "properties" : {
+          "button" : {
+            "description" : "The button someone pressed",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "button_index" : {
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "buttons" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "closed_at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "closed_by" : {
+            "enum" : [
+              "button",
+              "clicked",
+              "dismissed",
+              "expired",
+              "tile_removed",
+              "cleared"
+            ],
+            "type" : "string"
+          },
+          "created_at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expires_in" : {
+            "type" : "integer"
+          },
+          "id" : {
+            "description" : "Like m2",
+            "type" : "string"
+          },
+          "open" : {
+            "description" : "Still showing",
+            "type" : "boolean"
+          },
+          "position" : {
+            "enum" : [
+              "top-left",
+              "top-right",
+              "bottom-left",
+              "bottom-right",
+              "center"
+            ],
+            "type" : "string"
+          },
+          "size" : {
+            "enum" : [
+              "small",
+              "medium",
+              "large"
+            ],
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "tile" : {
+            "description" : "null for the whole wall",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "title" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "wall" : {
+            "description" : "The wall it's on",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "id",
+          "title",
+          "text",
+          "tile",
+          "wall",
+          "position",
+          "size",
+          "buttons",
+          "created_at",
+          "open"
+        ],
+        "type" : "object"
+      },
+      "MessageList" : {
+        "properties" : {
+          "messages" : {
+            "description" : "Showing now, oldest first",
+            "items" : {
+              "$ref" : "#/components/schemas/Message"
+            },
+            "type" : "array"
+          },
+          "recent" : {
+            "description" : "The last 20 that closed, newest first",
+            "items" : {
+              "$ref" : "#/components/schemas/Message"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "messages",
+          "recent"
+        ],
+        "type" : "object"
+      },
+      "MoveTile" : {
+        "description" : "Without row and col the tile takes the first free slot",
+        "properties" : {
+          "col" : {
+            "description" : "Left column, from 0\nGive it with row",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "col_span" : {
+            "description" : "Columns the tile covers\nDefault 1",
+            "maximum" : 8,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "row" : {
+            "description" : "Top row, from 0\nGive it with col",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "row_span" : {
+            "description" : "Rows the tile covers\nDefault 1",
+            "maximum" : 8,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "wall" : {
+            "description" : "Wall id from list_walls",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "wall"
+        ],
+        "type" : "object"
+      },
+      "PermanentTile" : {
+        "properties" : {
+          "id" : {
+            "description" : "Like p1, also the tile's id on the wall",
+            "type" : "string"
+          },
+          "interval" : {
+            "description" : "Seconds per slideshow page",
+            "type" : [
+              "number",
+              "null"
+            ]
+          },
+          "label" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "refresh" : {
+            "description" : "Seconds between reloads, null for off",
+            "type" : [
+              "number",
+              "null"
+            ]
+          },
+          "urls" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "wall" : {
+            "description" : "The wall it lives on; null means the primary wall",
+            "type" : [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required" : [
+          "id",
+          "urls",
+          "interval",
+          "label",
+          "refresh"
+        ],
+        "type" : "object"
+      },
+      "Removed" : {
+        "properties" : {
+          "grid" : {
+            "$ref" : "#/components/schemas/Grid"
+          },
+          "removed" : {
+            "description" : "The tile id",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "removed",
+          "grid"
+        ],
+        "type" : "object"
+      },
+      "RemovedCredential" : {
+        "properties" : {
+          "removed" : {
+            "description" : "The host",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "removed"
+        ],
+        "type" : "object"
+      },
+      "ScreenshotInfo" : {
+        "description" : "The PNG itself; MCP adds its size",
+        "properties" : {
+
+        },
+        "type" : "object"
+      },
+      "SetCredential" : {
+        "description" : "Give headers, cookies or both\nThey replace what the host had",
+        "properties" : {
+          "cookies" : {
+            "$ref" : "#/components/schemas/CookieValues"
+          },
+          "headers" : {
+            "$ref" : "#/components/schemas/HeaderValues"
+          }
+        },
+        "type" : "object"
+      },
+      "SetGrid" : {
+        "properties" : {
+          "cols" : {
+            "maximum" : 8,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "rows" : {
+            "maximum" : 8,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "wall" : {
+            "description" : "Wall id, like w2\nLeave out for the primary wall",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "rows",
+          "cols"
+        ],
+        "type" : "object"
+      },
+      "Settings" : {
+        "properties" : {
+          "accessibility_allowed" : {
+            "description" : "Wallboard can move other windows off its display\nOnly people allow it",
+            "type" : "boolean"
+          },
+          "default_close_after_error" : {
+            "description" : "Seconds, null for never",
+            "type" : [
+              "number",
+              "null"
+            ]
+          },
+          "default_expiry" : {
+            "description" : "Seconds",
+            "type" : "number"
+          },
+          "default_message_size" : {
+            "enum" : [
+              "small",
+              "medium",
+              "large"
+            ],
+            "type" : "string"
+          },
+          "default_refresh" : {
+            "description" : "Seconds, null for off",
+            "type" : [
+              "number",
+              "null"
+            ]
+          },
+          "default_retry_after" : {
+            "description" : "Seconds",
+            "type" : "number"
+          },
+          "display" : {
+            "description" : "The primary wall's display\nChanging it moves the primary wall there",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "displays" : {
+            "description" : "Displays you can choose",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "http" : {
+            "description" : "Only people change it",
+            "type" : "boolean"
+          },
+          "mcp" : {
+            "description" : "Only people change it",
+            "type" : "boolean"
+          },
+          "permanent_tiles" : {
+            "description" : "Tiles people keep on the wall, in order\nOnly people change them",
+            "items" : {
+              "$ref" : "#/components/schemas/PermanentTile"
+            },
+            "type" : "array"
+          },
+          "port" : {
+            "description" : "Only people change it",
+            "type" : "integer"
+          },
+          "settings_permission" : {
+            "description" : "Let MCP change settings\nOnly people change it",
+            "enum" : [
+              "off",
+              "timed",
+              "always"
+            ],
+            "type" : "string"
+          },
+          "settings_permission_until" : {
+            "description" : "When a timed permission ends",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "shortcut" : {
+            "description" : "Like ⌃⌥⌘W, null for none",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "start_at_login" : {
+            "type" : "boolean"
+          },
+          "walls" : {
+            "description" : "Every wall\nOnly people choose which displays are walls",
+            "items" : {
+              "$ref" : "#/components/schemas/WallInfo"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "display",
+          "displays",
+          "start_at_login",
+          "accessibility_allowed",
+          "default_expiry",
+          "default_refresh",
+          "default_retry_after",
+          "default_close_after_error",
+          "default_message_size",
+          "shortcut",
+          "http",
+          "mcp",
+          "port",
+          "settings_permission",
+          "permanent_tiles",
+          "walls"
+        ],
+        "type" : "object"
+      },
+      "ShowMessage" : {
+        "description" : "Give text, title or both",
+        "properties" : {
+          "buttons" : {
+            "description" : "Up to 3 labels\nA card with buttons closes only when someone presses one",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "expires" : {
+            "description" : "Seconds from now or an ISO 8601 time\nLeave out to keep it until someone closes it",
+            "oneOf" : [
+              {
+                "exclusiveMinimum" : 0,
+                "type" : "number"
+              },
+              {
+                "format" : "date-time",
+                "type" : "string"
+              },
+              {
+                "pattern" : "^[0-9.]+$",
+                "type" : "string"
+              }
+            ]
+          },
+          "position" : {
+            "description" : "Default center: the middle of the tile, or of the wall",
+            "enum" : [
+              "top-left",
+              "top-right",
+              "bottom-left",
+              "bottom-right",
+              "center"
+            ],
+            "type" : "string"
+          },
+          "size" : {
+            "description" : "Default from Settings",
+            "enum" : [
+              "small",
+              "medium",
+              "large"
+            ],
+            "type" : "string"
+          },
+          "text" : {
+            "description" : "The body, up to 500 characters",
+            "type" : "string"
+          },
+          "tile" : {
+            "description" : "Leave out for the whole wall",
+            "type" : "string"
+          },
+          "title" : {
+            "description" : "Up to 120 characters",
+            "type" : "string"
+          },
+          "wall" : {
+            "description" : "Without tile: the wall it covers\nLeave out for the primary wall",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SplitTile" : {
+        "properties" : {
+          "tile" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "tile"
+        ],
+        "type" : "object"
+      },
+      "Tile" : {
+        "properties" : {
+          "close_after_error" : {
+            "description" : "null for never",
+            "type" : [
+              "number",
+              "null"
+            ]
+          },
+          "col" : {
+            "type" : "integer"
+          },
+          "col_span" : {
+            "type" : "integer"
+          },
+          "created_at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "credentials" : {
+            "allOf" : [
+              {
+                "$ref" : "#/components/schemas/CredentialNames"
+              }
+            ],
+            "description" : "The tile's own headers and cookies, names only"
+          },
+          "error" : {
+            "allOf" : [
+              {
+                "$ref" : "#/components/schemas/TileError"
+              }
+            ],
+            "description" : "While the page won't load"
+          },
+          "expires_at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expires_in" : {
+            "description" : "Seconds left\nFrozen while paused",
+            "type" : "integer"
+          },
+          "id" : {
+            "description" : "Like t3\nUnique across walls",
+            "type" : "string"
+          },
+          "interval" : {
+            "description" : "Seconds per slideshow page",
+            "type" : [
+              "number",
+              "null"
+            ]
+          },
+          "label" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "loaded_at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "loading" : {
+            "description" : "A page is loading out of sight",
+            "type" : "boolean"
+          },
+          "messages" : {
+            "description" : "Ids of the messages on this tile",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "order" : {
+            "description" : "A permanent tile's place: the reflow lays permanent tiles out first, in this order",
+            "type" : "integer"
+          },
+          "page" : {
+            "description" : "Slideshow page showing, from 0",
+            "type" : "integer"
+          },
+          "permanent" : {
+            "description" : "Set by people in Settings > Tiles\nIt never expires and agents can't change, move or remove it; they can put messages on it",
+            "type" : "boolean"
+          },
+          "reflowed" : {
+            "description" : "On create_tile: the other tiles moved to make room",
+            "type" : "boolean"
+          },
+          "refresh" : {
+            "description" : "Seconds between reloads, null when off",
+            "type" : [
+              "number",
+              "null"
+            ]
+          },
+          "refresh_on_show" : {
+            "type" : "boolean"
+          },
+          "removed" : {
+            "description" : "On merge: tiles the merge removed",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "retry_after" : {
+            "type" : "number"
+          },
+          "row" : {
+            "type" : "integer"
+          },
+          "row_span" : {
+            "type" : "integer"
+          },
+          "showing" : {
+            "description" : "Slideshow page URL showing",
+            "type" : "string"
+          },
+          "title" : {
+            "description" : "The page's title",
+            "type" : "string"
+          },
+          "url" : {
+            "description" : "The first page, null for an empty tile",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "urls" : {
+            "description" : "Every page; more than one makes a slideshow",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "wall" : {
+            "description" : "The wall it's on",
+            "type" : "string"
+          },
+          "wall_online" : {
+            "description" : "Its wall's display is connected",
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "id",
+          "wall",
+          "wall_online",
+          "url",
+          "urls",
+          "interval",
+          "label",
+          "refresh",
+          "refresh_on_show",
+          "retry_after",
+          "close_after_error",
+          "row",
+          "col",
+          "row_span",
+          "col_span",
+          "created_at",
+          "messages",
+          "loading",
+          "credentials",
+          "permanent"
+        ],
+        "type" : "object"
+      },
+      "TileError" : {
+        "properties" : {
+          "attempts" : {
+            "type" : "integer"
+          },
+          "closes_in" : {
+            "description" : "Seconds until the tile closes if it keeps failing",
+            "type" : "integer"
+          },
+          "detail" : {
+            "description" : "Plain words, like Not found",
+            "type" : "string"
+          },
+          "headline" : {
+            "description" : "Like Error 404, Timeout or Refused",
+            "type" : "string"
+          },
+          "retry_in" : {
+            "description" : "Seconds to the next try",
+            "type" : "integer"
+          },
+          "since" : {
+            "description" : "When it started failing",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "HTTP status, when the server answered",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required" : [
+          "headline",
+          "detail",
+          "status",
+          "since",
+          "attempts"
+        ],
+        "type" : "object"
+      },
+      "UpdateTile" : {
+        "properties" : {
+          "close_after_error" : {
+            "description" : "Seconds a page may keep failing before the tile closes, or never\nDefault from Settings",
+            "oneOf" : [
+              {
+                "type" : "number"
+              },
+              {
+                "enum" : [
+                  "never"
+                ],
+                "type" : "string"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "col" : {
+            "description" : "Left column, from 0\nGive it with row",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "col_span" : {
+            "description" : "Columns the tile covers\nDefault 1",
+            "maximum" : 8,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "cookies" : {
+            "allOf" : [
+              {
+                "$ref" : "#/components/schemas/CookieValues"
+              }
+            ],
+            "description" : "Cookies set for the page's host before it loads\nKept in the Keychain"
+          },
+          "headers" : {
+            "allOf" : [
+              {
+                "$ref" : "#/components/schemas/HeaderValues"
+              }
+            ],
+            "description" : "Headers the tile sends with each page load\nWallboard keeps the values in the Keychain and shows only the names"
+          },
+          "interval" : {
+            "description" : "Seconds each slideshow page shows, 3 to 86400\nDefault 30",
+            "maximum" : 86400,
+            "minimum" : 3,
+            "type" : "number"
+          },
+          "label" : {
+            "description" : "A short caption on an empty tile, bottom left\nnull removes it",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "refresh" : {
+            "description" : "Seconds between reloads, 5 to 86400, or off\nDefault from Settings",
+            "oneOf" : [
+              {
+                "type" : "number"
+              },
+              {
+                "enum" : [
+                  "off"
+                ],
+                "type" : "string"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "refresh_on_show" : {
+            "description" : "Reload when the wall shows again after Hide\nDefault false",
+            "type" : "boolean"
+          },
+          "retry_after" : {
+            "description" : "Seconds between retries when the page won't load, 5 to 3600\nDefault from Settings",
+            "maximum" : 3600,
+            "minimum" : 5,
+            "type" : "number"
+          },
+          "row" : {
+            "description" : "Top row, from 0\nGive it with col",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "row_span" : {
+            "description" : "Rows the tile covers\nDefault 1",
+            "maximum" : 8,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "url" : {
+            "description" : "A new page; it crossfades in",
+            "type" : "string"
+          },
+          "urls" : {
+            "description" : "Several pages for a slideshow, up to 10\nUse instead of url",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "Wall" : {
+        "properties" : {
+          "display" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "grid" : {
+            "$ref" : "#/components/schemas/Grid"
+          },
+          "messages" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Message"
+            },
+            "type" : "array"
+          },
+          "paused" : {
+            "description" : "Expiry is paused from the menu bar",
+            "type" : "boolean"
+          },
+          "recent_closed" : {
+            "description" : "The last 20 tiles that went, newest first",
+            "items" : {
+              "$ref" : "#/components/schemas/ClosedTile"
+            },
+            "type" : "array"
+          },
+          "size" : {
+            "description" : "Points",
+            "properties" : {
+              "height" : {
+                "type" : "integer"
+              },
+              "width" : {
+                "type" : "integer"
+              }
+            },
+            "required" : [
+              "width",
+              "height"
+            ],
+            "type" : "object"
+          },
+          "tiles" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Tile"
+            },
+            "type" : "array"
+          },
+          "visible" : {
+            "type" : "boolean"
+          },
+          "walls" : {
+            "description" : "Every wall",
+            "items" : {
+              "$ref" : "#/components/schemas/WallInfo"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "grid",
+          "paused",
+          "visible",
+          "display",
+          "size",
+          "tiles",
+          "messages",
+          "recent_closed",
+          "walls"
+        ],
+        "type" : "object"
+      },
+      "WallInfo" : {
+        "properties" : {
+          "display" : {
+            "type" : "string"
+          },
+          "grid" : {
+            "$ref" : "#/components/schemas/Grid"
+          },
+          "id" : {
+            "description" : "Like w1\nStays the same while the wall exists",
+            "type" : "string"
+          },
+          "messages" : {
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "Its display's name",
+            "type" : "string"
+          },
+          "online" : {
+            "description" : "Its display is connected\nAn offline wall keeps its tiles, and their clocks keep running",
+            "type" : "boolean"
+          },
+          "primary" : {
+            "description" : "Calls without wall use this one",
+            "type" : "boolean"
+          },
+          "size" : {
+            "description" : "Points",
+            "properties" : {
+              "height" : {
+                "type" : "integer"
+              },
+              "width" : {
+                "type" : "integer"
+              }
+            },
+            "required" : [
+              "width",
+              "height"
+            ],
+            "type" : "object"
+          },
+          "tiles" : {
+            "type" : "integer"
+          },
+          "visible" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "id",
+          "name",
+          "primary",
+          "online",
+          "visible",
+          "display",
+          "grid",
+          "size",
+          "tiles",
+          "messages"
+        ],
+        "type" : "object"
+      },
+      "WallList" : {
+        "properties" : {
+          "primary" : {
+            "type" : "string"
+          },
+          "walls" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WallInfo"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "walls",
+          "primary"
+        ],
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "bearer" : {
+        "description" : "The token in ~/Library/Application Support/Wallboard/token",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
+    }
+  },
+  "info" : {
+    "description" : "Wallboard turns one Mac display into a wall of web pages that agents drive\nSend the token from ~/Library/Application Support/Wallboard/token as a bearer token\nMCP clients connect to /mcp with the same token and get the same operations as tools; x-mcp-tool names each one",
+    "license" : {
+      "identifier" : "MIT",
+      "name" : "MIT"
+    },
+    "title" : "Wallboard API",
+    "version" : "0.1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/v1/credentials" : {
+      "get" : {
+        "description" : "Returns the hosts with a credential and the names of their headers and cookies, never the values",
+        "operationId" : "list_credentials",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CredentialList"
+                }
+              }
+            },
+            "description" : "List credentials"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "List credentials",
+        "tags" : [
+          "Credentials"
+        ],
+        "x-mcp-tool" : "list_credentials"
+      }
+    },
+    "/v1/credentials/{host}" : {
+      "delete" : {
+        "description" : "Removes the host's credential\nTiles on the host reload",
+        "operationId" : "remove_credential",
+        "parameters" : [
+          {
+            "description" : "Host name, like orders.example.com",
+            "in" : "path",
+            "name" : "host",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RemovedCredential"
+                }
+              }
+            },
+            "description" : "Remove a credential"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/E404"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Remove a credential",
+        "tags" : [
+          "Credentials"
+        ],
+        "x-mcp-tool" : "remove_credential"
+      },
+      "put" : {
+        "description" : "Saves headers and cookies that every tile on this host or its subdomains sends, like a Cloudflare Access service token\nWallboard keeps the values in the Keychain\nTiles on the host reload",
+        "operationId" : "set_credential",
+        "parameters" : [
+          {
+            "description" : "Host name, like orders.example.com",
+            "in" : "path",
+            "name" : "host",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "example" : {
+                "headers" : {
+                  "CF-Access-Client-Id" : "<client id>",
+                  "CF-Access-Client-Secret" : "<client secret>"
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/SetCredential"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Credential"
+                }
+              }
+            },
+            "description" : "Set a credential"
+          },
+          "400" : {
+            "$ref" : "#/components/responses/E400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Set a credential",
+        "tags" : [
+          "Credentials"
+        ],
+        "x-mcp-tool" : "set_credential"
+      }
+    },
+    "/v1/grid" : {
+      "get" : {
+        "description" : "Returns the same as GET /v1/tiles",
+        "operationId" : "get_grid",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "wall",
+            "required" : false,
+            "schema" : {
+              "description" : "Wall id, like w2\nLeave out for the primary wall",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Wall"
+                }
+              }
+            },
+            "description" : "Get the grid"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Get the grid",
+        "tags" : [
+          "Grid"
+        ],
+        "x-mcp-tool" : "get_grid"
+      },
+      "put" : {
+        "description" : "Sets rows and columns\nTiles keep their place where it still fits; the others move to free slots\nFails, changing nothing, if they can't all fit",
+        "operationId" : "set_grid",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "example" : {
+                "cols" : 3,
+                "rows" : 2
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/SetGrid"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Wall"
+                }
+              }
+            },
+            "description" : "Set the grid"
+          },
+          "400" : {
+            "$ref" : "#/components/responses/E400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/E409"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Set the grid",
+        "tags" : [
+          "Grid"
+        ],
+        "x-mcp-tool" : "set_grid"
+      }
+    },
+    "/v1/grid/merge" : {
+      "post" : {
+        "description" : "Makes one tile cover an area\nThe area must hold whole tiles\nWith several inside, tile says which one stays",
+        "operationId" : "merge_tiles",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "example" : {
+                "col" : 0,
+                "col_span" : 2,
+                "row" : 0,
+                "row_span" : 1,
+                "tile" : "t1"
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/MergeTiles"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Tile"
+                }
+              }
+            },
+            "description" : "Merge tiles"
+          },
+          "400" : {
+            "$ref" : "#/components/responses/E400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/E409"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Merge tiles",
+        "tags" : [
+          "Grid"
+        ],
+        "x-mcp-tool" : "merge_tiles"
+      }
+    },
+    "/v1/grid/split" : {
+      "post" : {
+        "description" : "Makes a merged tile one slot again, at its top left",
+        "operationId" : "split_tile",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SplitTile"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Tile"
+                }
+              }
+            },
+            "description" : "Split a tile"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/E404"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Split a tile",
+        "tags" : [
+          "Grid"
+        ],
+        "x-mcp-tool" : "split_tile"
+      }
+    },
+    "/v1/health" : {
+      "get" : {
+        "description" : "Returns the version, the switches and the port",
+        "operationId" : "health",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Health"
+                }
+              }
+            },
+            "description" : "Check the server"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Check the server",
+        "tags" : [
+          "Status"
+        ],
+        "x-mcp-tool" : "health"
+      }
+    },
+    "/v1/messages" : {
+      "delete" : {
+        "description" : "Closes every message on every wall, or on one",
+        "operationId" : "dismiss_all_messages",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "wall",
+            "required" : false,
+            "schema" : {
+              "description" : "Wall id, like w2\nLeave out for the primary wall",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Dismissed"
+                }
+              }
+            },
+            "description" : "Dismiss every message"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Dismiss every message",
+        "tags" : [
+          "Messages"
+        ],
+        "x-mcp-tool" : "dismiss_message"
+      },
+      "get" : {
+        "description" : "Returns the messages showing and the last ones that closed, with how, on every wall or one",
+        "operationId" : "list_messages",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "wall",
+            "required" : false,
+            "schema" : {
+              "description" : "Wall id, like w2\nLeave out for the primary wall",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageList"
+                }
+              }
+            },
+            "description" : "List messages"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "List messages",
+        "tags" : [
+          "Messages"
+        ],
+        "x-mcp-tool" : "list_messages"
+      },
+      "post" : {
+        "description" : "Shows a small glass card over a tile or the whole wall, centred unless you pick a corner\nA card without buttons closes on a click\nA card with buttons closes when someone presses one; wait for the answer with GET /v1/messages/{message}/wait",
+        "operationId" : "show_message",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "example" : {
+                "buttons" : [
+                  "Ship",
+                  "Wait"
+                ],
+                "text" : "All checks passed",
+                "title" : "Ship build 412?"
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/ShowMessage"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Message"
+                }
+              }
+            },
+            "description" : "Show a message"
+          },
+          "400" : {
+            "$ref" : "#/components/responses/E400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/E404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/E409"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Show a message",
+        "tags" : [
+          "Messages"
+        ],
+        "x-mcp-tool" : "show_message"
+      }
+    },
+    "/v1/messages/{message}" : {
+      "delete" : {
+        "description" : "Closes one message",
+        "operationId" : "dismiss_message",
+        "parameters" : [
+          {
+            "description" : "Message id, like m2",
+            "in" : "path",
+            "name" : "message",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Dismissed"
+                }
+              }
+            },
+            "description" : "Dismiss a message"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/E404"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Dismiss a message",
+        "tags" : [
+          "Messages"
+        ],
+        "x-mcp-tool" : "dismiss_message"
+      },
+      "get" : {
+        "description" : "Returns one message, open or closed\nA closed one says how it closed and which button someone pressed",
+        "operationId" : "get_message",
+        "parameters" : [
+          {
+            "description" : "Message id, like m2",
+            "in" : "path",
+            "name" : "message",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Message"
+                }
+              }
+            },
+            "description" : "Get a message"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/E404"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Get a message",
+        "tags" : [
+          "Messages"
+        ],
+        "x-mcp-tool" : "get_message"
+      }
+    },
+    "/v1/messages/{message}/wait" : {
+      "get" : {
+        "description" : "Holds the request until the message closes or timeout passes, then returns it\nopen is true if it timed out",
+        "operationId" : "wait_for_message",
+        "parameters" : [
+          {
+            "description" : "Message id, like m2",
+            "in" : "path",
+            "name" : "message",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "timeout",
+            "required" : false,
+            "schema" : {
+              "description" : "Seconds, 0 to 300\nDefault 60",
+              "maximum" : 300,
+              "minimum" : 0,
+              "type" : "number"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Message"
+                }
+              }
+            },
+            "description" : "Wait for a message to close"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/E404"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Wait for a message to close",
+        "tags" : [
+          "Messages"
+        ],
+        "x-mcp-tool" : "wait_for_message"
+      }
+    },
+    "/v1/screenshot" : {
+      "get" : {
+        "description" : "Returns a PNG of the primary wall, or the one wall names, message cards included\nWallboard draws cards flat: glass can't be captured",
+        "operationId" : "screenshot_primary_wall",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "scale",
+            "required" : false,
+            "schema" : {
+              "description" : "Pixels per point, 0.25 to 2\nDefault 1",
+              "maximum" : 2,
+              "minimum" : 0.25,
+              "type" : "number"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "wall",
+            "required" : false,
+            "schema" : {
+              "description" : "Wall id, like w2\nLeave out for the primary wall",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "image/png" : {
+                "schema" : {
+                  "contentMediaType" : "image/png",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "PNG image"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/E404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/E409"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Screenshot the primary wall",
+        "tags" : [
+          "Screenshots"
+        ],
+        "x-mcp-tool" : "screenshot"
+      }
+    },
+    "/v1/settings" : {
+      "get" : {
+        "description" : "Returns every setting\nAnyone with the token can read them",
+        "operationId" : "get_settings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Settings"
+                }
+              }
+            },
+            "description" : "Get settings"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Get settings",
+        "tags" : [
+          "Settings"
+        ],
+        "x-mcp-tool" : "get_settings"
+      },
+      "patch" : {
+        "description" : "Changes the settings given\nNeeds Let MCP change settings in Wallboard Settings > API\nThe API switches, port, token and Accessibility stay with people",
+        "operationId" : "update_settings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "example" : {
+                "default_expiry" : 1800,
+                "default_message_size" : "large"
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeSettings"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Settings"
+                }
+              }
+            },
+            "description" : "Change settings"
+          },
+          "400" : {
+            "$ref" : "#/components/responses/E400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/E403"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/E409"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Change settings",
+        "tags" : [
+          "Settings"
+        ],
+        "x-mcp-tool" : "update_settings"
+      }
+    },
+    "/v1/tiles" : {
+      "delete" : {
+        "description" : "Removes every tile and message from one wall, or from every wall without wall\nPermanent tiles and the grid stay",
+        "operationId" : "clear_wall",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "wall",
+            "required" : false,
+            "schema" : {
+              "description" : "Wall id, like w2\nLeave out for the primary wall",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Cleared"
+                }
+              }
+            },
+            "description" : "Clear the wall"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Clear the wall",
+        "tags" : [
+          "Tiles"
+        ],
+        "x-mcp-tool" : "clear_wall"
+      },
+      "get" : {
+        "description" : "Returns every tile on every wall with its wall, time left and any error, the messages showing, and the tiles that went recently\nwall limits it to one wall, and grid and size describe that wall or the primary one",
+        "operationId" : "list_tiles",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "wall",
+            "required" : false,
+            "schema" : {
+              "description" : "Wall id, like w2\nLeave out for the primary wall",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Wall"
+                }
+              }
+            },
+            "description" : "List tiles"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "List tiles",
+        "tags" : [
+          "Tiles"
+        ],
+        "x-mcp-tool" : "list_tiles"
+      },
+      "post" : {
+        "description" : "Shows a page, a slideshow, or an empty tile\nWithout row and col the tile takes the first free slot; when the wall is full, the tiles reflow to make room\nWhen the tile expires it fades out and the others fill the wall\nA page that won't load never shows a browser error: the tile shows the error, retries and closes after close_after_error",
+        "operationId" : "create_tile",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "example" : {
+                "expires" : 600,
+                "url" : "http://localhost:3000"
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateTile"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Tile"
+                }
+              }
+            },
+            "description" : "Create a tile"
+          },
+          "400" : {
+            "$ref" : "#/components/responses/E400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/E409"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Create a tile",
+        "tags" : [
+          "Tiles"
+        ],
+        "x-mcp-tool" : "create_tile"
+      }
+    },
+    "/v1/tiles/{tile}" : {
+      "delete" : {
+        "description" : "Removes the tile and its messages\nThe others reflow unless you pass reflow=false",
+        "operationId" : "remove_tile",
+        "parameters" : [
+          {
+            "description" : "Tile id, like t3",
+            "in" : "path",
+            "name" : "tile",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "reflow",
+            "required" : false,
+            "schema" : {
+              "description" : "Default true",
+              "type" : "boolean"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Removed"
+                }
+              }
+            },
+            "description" : "Remove a tile"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/E404"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Remove a tile",
+        "tags" : [
+          "Tiles"
+        ],
+        "x-mcp-tool" : "remove_tile"
+      },
+      "get" : {
+        "description" : "Returns one tile",
+        "operationId" : "get_tile",
+        "parameters" : [
+          {
+            "description" : "Tile id, like t3",
+            "in" : "path",
+            "name" : "tile",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Tile"
+                }
+              }
+            },
+            "description" : "Get a tile"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/E404"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Get a tile",
+        "tags" : [
+          "Tiles"
+        ],
+        "x-mcp-tool" : "get_tile"
+      },
+      "patch" : {
+        "description" : "Changes its pages, slideshow interval, label, refresh or error handling, or moves or resizes it\nOnly the fields given change\nNew pages crossfade in",
+        "operationId" : "update_tile",
+        "parameters" : [
+          {
+            "description" : "Tile id, like t3",
+            "in" : "path",
+            "name" : "tile",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "example" : {
+                "interval" : 20,
+                "urls" : [
+                  "http://localhost:3000",
+                  "http://localhost:3001"
+                ]
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateTile"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Tile"
+                }
+              }
+            },
+            "description" : "Change a tile"
+          },
+          "400" : {
+            "$ref" : "#/components/responses/E400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/E404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/E409"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Change a tile",
+        "tags" : [
+          "Tiles"
+        ],
+        "x-mcp-tool" : "update_tile"
+      }
+    },
+    "/v1/tiles/{tile}/extend" : {
+      "post" : {
+        "description" : "Sets a new expiry or adds seconds to it",
+        "operationId" : "extend_tile",
+        "parameters" : [
+          {
+            "description" : "Tile id, like t3",
+            "in" : "path",
+            "name" : "tile",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "example" : {
+                "add_seconds" : 300
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/ExtendTile"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Tile"
+                }
+              }
+            },
+            "description" : "Extend a tile"
+          },
+          "400" : {
+            "$ref" : "#/components/responses/E400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/E404"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Extend a tile",
+        "tags" : [
+          "Tiles"
+        ],
+        "x-mcp-tool" : "extend_tile"
+      }
+    },
+    "/v1/tiles/{tile}/move" : {
+      "post" : {
+        "description" : "Keeps its id, expiry, messages and credentials\nPermanent tiles belong to people and can't be moved",
+        "operationId" : "move_tile",
+        "parameters" : [
+          {
+            "description" : "Tile id, like t3",
+            "in" : "path",
+            "name" : "tile",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "example" : {
+                "wall" : "w2"
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/MoveTile"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Tile"
+                }
+              }
+            },
+            "description" : "Move a tile to another wall"
+          },
+          "400" : {
+            "$ref" : "#/components/responses/E400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/E403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/E404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/E409"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Move a tile to another wall",
+        "tags" : [
+          "Tiles"
+        ],
+        "x-mcp-tool" : "move_tile"
+      }
+    },
+    "/v1/tiles/{tile}/reload" : {
+      "post" : {
+        "description" : "Loads the page again out of sight and crossfades it in",
+        "operationId" : "reload_tile",
+        "parameters" : [
+          {
+            "description" : "Tile id, like t3",
+            "in" : "path",
+            "name" : "tile",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Tile"
+                }
+              }
+            },
+            "description" : "Reload a tile"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/E404"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Reload a tile",
+        "tags" : [
+          "Tiles"
+        ],
+        "x-mcp-tool" : "reload_tile"
+      }
+    },
+    "/v1/tiles/{tile}/screenshot" : {
+      "get" : {
+        "description" : "Returns a PNG of one tile",
+        "operationId" : "screenshot_tile",
+        "parameters" : [
+          {
+            "description" : "Tile id, like t3",
+            "in" : "path",
+            "name" : "tile",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "scale",
+            "required" : false,
+            "schema" : {
+              "description" : "Pixels per point, 0.25 to 2\nDefault 1",
+              "maximum" : 2,
+              "minimum" : 0.25,
+              "type" : "number"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "image/png" : {
+                "schema" : {
+                  "contentMediaType" : "image/png",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "PNG image"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/E404"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Screenshot a tile",
+        "tags" : [
+          "Screenshots"
+        ],
+        "x-mcp-tool" : "screenshot"
+      }
+    },
+    "/v1/walls" : {
+      "get" : {
+        "description" : "Returns every wall: one per display Wallboard takes over\nCalls without wall use the primary one\nA wall whose display is away keeps its tiles, and their clocks keep running",
+        "operationId" : "list_walls",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WallList"
+                }
+              }
+            },
+            "description" : "List walls"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "List walls",
+        "tags" : [
+          "Walls"
+        ],
+        "x-mcp-tool" : "list_walls"
+      }
+    },
+    "/v1/walls/{wall}" : {
+      "get" : {
+        "description" : "Returns one wall",
+        "operationId" : "get_wall",
+        "parameters" : [
+          {
+            "description" : "Wall id, like w2",
+            "in" : "path",
+            "name" : "wall",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WallInfo"
+                }
+              }
+            },
+            "description" : "Get a wall"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/E404"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Get a wall",
+        "tags" : [
+          "Walls"
+        ],
+        "x-mcp-tool" : "get_wall"
+      }
+    },
+    "/v1/walls/{wall}/screenshot" : {
+      "get" : {
+        "description" : "Returns a PNG of one wall\nA wall whose display is away still draws",
+        "operationId" : "screenshot_wall",
+        "parameters" : [
+          {
+            "description" : "Wall id, like w2",
+            "in" : "path",
+            "name" : "wall",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "scale",
+            "required" : false,
+            "schema" : {
+              "description" : "Pixels per point, 0.25 to 2\nDefault 1",
+              "maximum" : 2,
+              "minimum" : 0.25,
+              "type" : "number"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "image/png" : {
+                "schema" : {
+                  "contentMediaType" : "image/png",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "PNG image"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/E401"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/E404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/E409"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/E429"
+          }
+        },
+        "summary" : "Screenshot a wall",
+        "tags" : [
+          "Screenshots"
+        ],
+        "x-mcp-tool" : "screenshot"
+      }
+    }
+  },
+  "security" : [
+    {
+      "bearer" : [
+
+      ]
+    }
+  ],
+  "servers" : [
+    {
+      "description" : "This Mac only",
+      "url" : "http://127.0.0.1:47320"
+    }
+  ],
+  "tags" : [
+    {
+      "name" : "Status"
+    },
+    {
+      "name" : "Walls"
+    },
+    {
+      "name" : "Tiles"
+    },
+    {
+      "name" : "Grid"
+    },
+    {
+      "name" : "Messages"
+    },
+    {
+      "name" : "Screenshots"
+    },
+    {
+      "name" : "Credentials"
+    },
+    {
+      "name" : "Settings"
+    }
+  ]
+}

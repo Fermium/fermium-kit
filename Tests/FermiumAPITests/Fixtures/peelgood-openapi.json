@@ -1,0 +1,1841 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Peel Good Inc.",
+    "version": "dev",
+    "description": "Print shipping labels from other apps on this Mac. The server only listens on 127.0.0.1. Send the token from ~/Library/Application Support/Peel Good/token as a bearer token. Requests with an Origin header are refused. Only files sent with a request can print."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:47311"
+    }
+  ],
+  "security": [
+    {
+      "bearer": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Status"
+    },
+    {
+      "name": "Printers"
+    },
+    {
+      "name": "Printing"
+    },
+    {
+      "name": "Docs"
+    }
+  ],
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "operationId": "health",
+        "tags": [
+          "Status"
+        ],
+        "summary": "Check the server",
+        "description": "Returns ok while Peel Good Inc. is running.",
+        "responses": {
+          "200": {
+            "description": "Server is running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "example": {
+                  "http": true,
+                  "mcp": true,
+                  "port": 47311,
+                  "status": "ok",
+                  "version": "0.1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Request from a browser or another host.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/printers": {
+      "get": {
+        "operationId": "listPrinters",
+        "tags": [
+          "Printers"
+        ],
+        "summary": "List printers",
+        "description": "Printers that can take a 4x6 label or smaller, label printers first.",
+        "responses": {
+          "200": {
+            "description": "Printers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Printer"
+                  }
+                },
+                "example": [
+                  {
+                    "displayName": "MUNBYN ITPP941AP",
+                    "fit": "fill",
+                    "ink": "auto",
+                    "isDefault": true,
+                    "isLabelPrinter": true,
+                    "model": "MUNBYN ITPP941AP-AirPrint",
+                    "name": "MUNBYN_ITPP941AP",
+                    "size": "4x6",
+                    "state": "idle"
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Request from a browser or another host.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/printers/{name}/sizes": {
+      "get": {
+        "operationId": "listSizes",
+        "tags": [
+          "Printers"
+        ],
+        "summary": "List label sizes",
+        "description": "The printer's presets plus standard roll sizes, each marked supported or not.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "Queue name or display name.",
+            "schema": {
+              "type": "string",
+              "description": "Queue name or display name."
+            },
+            "example": "MUNBYN_ITPP941AP"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sizes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Size"
+                  }
+                },
+                "example": [
+                  {
+                    "current": true,
+                    "display": "4 × 6 in",
+                    "heightInches": 6,
+                    "size": "4x6",
+                    "source": "printer",
+                    "supported": true,
+                    "widthInches": 4
+                  }
+                ]
+              }
+            }
+          },
+          "404": {
+            "description": "No such printer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Request from a browser or another host.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/print": {
+      "post": {
+        "operationId": "print",
+        "tags": [
+          "Printing"
+        ],
+        "summary": "Print a file",
+        "description": "Prints files sent with the request, as multipart form data or as the raw body. Every page of every file prints. It goes through the rules (How it arrives: From another app) and the popover like a dropped file: the countdown can be cancelled, and when Before printing is Show preview, or a rule shows the preview or asks, it waits for Print. The reply comes when the job ends, or after 120 seconds with status waiting. Files on this Mac, the clipboard and reprinting aren't available over HTTP.",
+        "parameters": [
+          {
+            "name": "printer",
+            "in": "query",
+            "required": false,
+            "description": "Queue name or display name. Defaults to the default printer set in Peel Good Inc.",
+            "schema": {
+              "type": "string",
+              "description": "Queue name or display name. Defaults to the default printer set in Peel Good Inc."
+            },
+            "example": "MUNBYN_ITPP941AP"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Label size like 4x6, 2.25x1.25 or 100x150mm. Defaults to the printer's size.",
+            "schema": {
+              "type": "string",
+              "description": "Label size like 4x6, 2.25x1.25 or 100x150mm. Defaults to the printer's size."
+            },
+            "example": "4x6"
+          },
+          {
+            "name": "fit",
+            "in": "query",
+            "required": false,
+            "description": "Placement. fill: trims white margins and enlarges (or shrinks) the label to the edges; fit-page: prints the whole page as designed: no trim, never scaled up, scaled down only to fit, centred; direct: physical size, 1 mm on the page is 1 mm on the label (times scale): no trim, no auto-scaling, turned only to match the label's orientation, centred; what falls off the label is clipped and reported; cover: trims white margins and covers the label, cutting off what overflows. A value given here wins over the matching rule's, which wins over the printer's setting. Defaults to the printer's setting (fill unless changed). Older names still work: fit means fill, as-is means fit-page.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fill",
+                "fit-page",
+                "direct",
+                "cover"
+              ],
+              "description": "Placement. fill: trims white margins and enlarges (or shrinks) the label to the edges; fit-page: prints the whole page as designed: no trim, never scaled up, scaled down only to fit, centred; direct: physical size, 1 mm on the page is 1 mm on the label (times scale): no trim, no auto-scaling, turned only to match the label's orientation, centred; what falls off the label is clipped and reported; cover: trims white margins and covers the label, cutting off what overflows. A value given here wins over the matching rule's, which wins over the printer's setting. Defaults to the printer's setting (fill unless changed). Older names still work: fit means fill, as-is means fit-page."
+            },
+            "example": "fit-page"
+          },
+          {
+            "name": "scale",
+            "in": "query",
+            "required": false,
+            "description": "Direct placement only: percent of physical size, 25 to 400. 100 prints 1 mm on the page as 1 mm on the label; 95 or 105 nudge it smaller or bigger. A value given here wins over the matching rule's, which wins over the printer's setting (100 unless changed).",
+            "schema": {
+              "type": "number",
+              "description": "Direct placement only: percent of physical size, 25 to 400. 100 prints 1 mm on the page as 1 mm on the label; 95 or 105 nudge it smaller or bigger. A value given here wins over the matching rule's, which wins over the printer's setting (100 unless changed)."
+            },
+            "example": "100"
+          },
+          {
+            "name": "rotate",
+            "in": "query",
+            "required": false,
+            "description": "auto turns the page when the placement needs it; none keeps it as drawn.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "none",
+                "cw",
+                "ccw"
+              ],
+              "description": "auto turns the page when the placement needs it; none keeps it as drawn."
+            },
+            "example": "auto"
+          },
+          {
+            "name": "ink",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "crisp",
+                "photo",
+                "halftone"
+              ]
+            },
+            "example": "auto"
+          },
+          {
+            "name": "snap",
+            "in": "query",
+            "required": false,
+            "description": "Fit barcodes to the printer's dot grid (default true): bars become whole dots, and the label ends up at most 5% smaller than without snapping. false prints codes at the size the placement gives them. A value given here wins over the matching rule's.",
+            "schema": {
+              "type": "boolean",
+              "description": "Fit barcodes to the printer's dot grid (default true): bars become whole dots, and the label ends up at most 5% smaller than without snapping. false prints codes at the size the placement gives them. A value given here wins over the matching rule's."
+            },
+            "example": "true"
+          },
+          {
+            "name": "copies",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "example": "1"
+          },
+          {
+            "name": "filename",
+            "in": "query",
+            "required": false,
+            "description": "Name for a raw body, shown in jobs.",
+            "schema": {
+              "type": "string",
+              "description": "Name for a raw body, shown in jobs."
+            },
+            "example": "label.pdf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PrintUpload"
+              }
+            },
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "description": "The file itself. Options go in the query."
+              }
+            },
+            "image/*": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "description": "PNG, JPEG, SVG, TIFF, GIF or HEIC. Options go in the query."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The job ended: printed or cancelled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                },
+                "example": {
+                  "action": "countdown",
+                  "codesFound": 2,
+                  "codesMissing": [],
+                  "codesVerified": 2,
+                  "copies": 1,
+                  "created": "2026-10-29T18:53:20Z",
+                  "files": [
+                    "order-1234-label.pdf"
+                  ],
+                  "id": "6F1C2A8E-3B7D-4E51-9C0A-2D4E5F6A7B8C",
+                  "labelDetails": [
+                    {
+                      "codes": [
+                        {
+                          "payload": "1Z999AA10123456784",
+                          "scannable": true,
+                          "severity": "ok",
+                          "symbology": "QR"
+                        }
+                      ],
+                      "fit": "fill",
+                      "index": 0,
+                      "ink": "crisp",
+                      "placement": "fill, trimmed (trimmed to content), 100.0%, not turned",
+                      "rotated": false,
+                      "scalePercent": 100,
+                      "trimmed": true,
+                      "warnings": []
+                    },
+                    {
+                      "codes": [
+                        {
+                          "payload": "1Z999AA10123456784",
+                          "scannable": true,
+                          "severity": "ok",
+                          "symbology": "QR"
+                        }
+                      ],
+                      "fit": "fill",
+                      "index": 1,
+                      "ink": "crisp",
+                      "placement": "fill, trimmed (trimmed to content), 100.0%, not turned",
+                      "rotated": false,
+                      "scalePercent": 100,
+                      "trimmed": true,
+                      "warnings": []
+                    }
+                  ],
+                  "labels": 2,
+                  "printer": "MUNBYN_ITPP941AP",
+                  "printerJobID": "MUNBYN_ITPP941AP-42",
+                  "rule": "Everything else",
+                  "size": "4x6",
+                  "source": "upload",
+                  "status": "printed",
+                  "warnings": []
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Still waiting after 120 seconds. List jobs later to see how it ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                },
+                "example": {
+                  "action": "countdown",
+                  "codesFound": 2,
+                  "codesMissing": [],
+                  "codesVerified": 2,
+                  "copies": 1,
+                  "created": "2026-10-29T18:53:20Z",
+                  "files": [
+                    "order-1234-label.pdf"
+                  ],
+                  "id": "6F1C2A8E-3B7D-4E51-9C0A-2D4E5F6A7B8C",
+                  "labelDetails": [
+                    {
+                      "codes": [
+                        {
+                          "payload": "1Z999AA10123456784",
+                          "scannable": true,
+                          "severity": "ok",
+                          "symbology": "QR"
+                        }
+                      ],
+                      "fit": "fill",
+                      "index": 0,
+                      "ink": "crisp",
+                      "placement": "fill, trimmed (trimmed to content), 100.0%, not turned",
+                      "rotated": false,
+                      "scalePercent": 100,
+                      "trimmed": true,
+                      "warnings": []
+                    },
+                    {
+                      "codes": [
+                        {
+                          "payload": "1Z999AA10123456784",
+                          "scannable": true,
+                          "severity": "ok",
+                          "symbology": "QR"
+                        }
+                      ],
+                      "fit": "fill",
+                      "index": 1,
+                      "ink": "crisp",
+                      "placement": "fill, trimmed (trimmed to content), 100.0%, not turned",
+                      "rotated": false,
+                      "scalePercent": 100,
+                      "trimmed": true,
+                      "warnings": []
+                    }
+                  ],
+                  "labels": 2,
+                  "printer": "MUNBYN_ITPP941AP",
+                  "printerJobID": "MUNBYN_ITPP941AP-42",
+                  "rule": "Everything else",
+                  "size": "4x6",
+                  "source": "upload",
+                  "status": "printed",
+                  "warnings": []
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad options, no file, or a path instead of a file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such printer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Too many files or pages, or a file is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Not a PDF, SVG or image.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unreadable file or unsupported size.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for Retry-After seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The print system refused the job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Request from a browser or another host.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/preview": {
+      "post": {
+        "operationId": "preview",
+        "tags": [
+          "Printing"
+        ],
+        "summary": "Preview labels",
+        "description": "Same input as print. Returns each label as it would print, with the codes found and whether they still scan. Nothing prints.",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "description": "json returns every label as base64; png returns one image.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "png"
+              ],
+              "description": "json returns every label as base64; png returns one image."
+            },
+            "example": "png"
+          },
+          {
+            "name": "index",
+            "in": "query",
+            "required": false,
+            "description": "Label to return as PNG, from 0.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Label to return as PNG, from 0."
+            },
+            "example": "0"
+          },
+          {
+            "name": "printer",
+            "in": "query",
+            "required": false,
+            "description": "Queue name or display name. Defaults to the default printer set in Peel Good Inc.",
+            "schema": {
+              "type": "string",
+              "description": "Queue name or display name. Defaults to the default printer set in Peel Good Inc."
+            },
+            "example": "MUNBYN_ITPP941AP"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Label size like 4x6, 2.25x1.25 or 100x150mm. Defaults to the printer's size.",
+            "schema": {
+              "type": "string",
+              "description": "Label size like 4x6, 2.25x1.25 or 100x150mm. Defaults to the printer's size."
+            },
+            "example": "4x6"
+          },
+          {
+            "name": "fit",
+            "in": "query",
+            "required": false,
+            "description": "Placement. fill: trims white margins and enlarges (or shrinks) the label to the edges; fit-page: prints the whole page as designed: no trim, never scaled up, scaled down only to fit, centred; direct: physical size, 1 mm on the page is 1 mm on the label (times scale): no trim, no auto-scaling, turned only to match the label's orientation, centred; what falls off the label is clipped and reported; cover: trims white margins and covers the label, cutting off what overflows. A value given here wins over the matching rule's, which wins over the printer's setting. Defaults to the printer's setting (fill unless changed). Older names still work: fit means fill, as-is means fit-page.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fill",
+                "fit-page",
+                "direct",
+                "cover"
+              ],
+              "description": "Placement. fill: trims white margins and enlarges (or shrinks) the label to the edges; fit-page: prints the whole page as designed: no trim, never scaled up, scaled down only to fit, centred; direct: physical size, 1 mm on the page is 1 mm on the label (times scale): no trim, no auto-scaling, turned only to match the label's orientation, centred; what falls off the label is clipped and reported; cover: trims white margins and covers the label, cutting off what overflows. A value given here wins over the matching rule's, which wins over the printer's setting. Defaults to the printer's setting (fill unless changed). Older names still work: fit means fill, as-is means fit-page."
+            },
+            "example": "fit-page"
+          },
+          {
+            "name": "scale",
+            "in": "query",
+            "required": false,
+            "description": "Direct placement only: percent of physical size, 25 to 400. 100 prints 1 mm on the page as 1 mm on the label; 95 or 105 nudge it smaller or bigger. A value given here wins over the matching rule's, which wins over the printer's setting (100 unless changed).",
+            "schema": {
+              "type": "number",
+              "description": "Direct placement only: percent of physical size, 25 to 400. 100 prints 1 mm on the page as 1 mm on the label; 95 or 105 nudge it smaller or bigger. A value given here wins over the matching rule's, which wins over the printer's setting (100 unless changed)."
+            },
+            "example": "100"
+          },
+          {
+            "name": "rotate",
+            "in": "query",
+            "required": false,
+            "description": "auto turns the page when the placement needs it; none keeps it as drawn.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "none",
+                "cw",
+                "ccw"
+              ],
+              "description": "auto turns the page when the placement needs it; none keeps it as drawn."
+            },
+            "example": "auto"
+          },
+          {
+            "name": "ink",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "crisp",
+                "photo",
+                "halftone"
+              ]
+            },
+            "example": "auto"
+          },
+          {
+            "name": "snap",
+            "in": "query",
+            "required": false,
+            "description": "Fit barcodes to the printer's dot grid (default true): bars become whole dots, and the label ends up at most 5% smaller than without snapping. false prints codes at the size the placement gives them. A value given here wins over the matching rule's.",
+            "schema": {
+              "type": "boolean",
+              "description": "Fit barcodes to the printer's dot grid (default true): bars become whole dots, and the label ends up at most 5% smaller than without snapping. false prints codes at the size the placement gives them. A value given here wins over the matching rule's."
+            },
+            "example": "true"
+          },
+          {
+            "name": "copies",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "example": "1"
+          },
+          {
+            "name": "filename",
+            "in": "query",
+            "required": false,
+            "description": "Name for a raw body, shown in jobs.",
+            "schema": {
+              "type": "string",
+              "description": "Name for a raw body, shown in jobs."
+            },
+            "example": "label.pdf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PrintUpload"
+              }
+            },
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "description": "The file itself. Options go in the query."
+              }
+            },
+            "image/*": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "description": "PNG, JPEG, SVG, TIFF, GIF or HEIC. Options go in the query."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Preview.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preview"
+                },
+                "example": {
+                  "action": "countdown",
+                  "codesFound": 1,
+                  "codesMissing": [],
+                  "codesVerified": 1,
+                  "copies": 1,
+                  "images": [
+                    {
+                      "codes": [
+                        {
+                          "payload": "1Z999AA10123456784",
+                          "scannable": true,
+                          "severity": "ok",
+                          "symbology": "QR"
+                        }
+                      ],
+                      "fit": "fill",
+                      "height": 1218,
+                      "index": 0,
+                      "ink": "crisp",
+                      "placement": "fill, trimmed (trimmed to content), 100.0%, not turned",
+                      "png": "UE5H4oCm",
+                      "rotated": false,
+                      "scalePercent": 100,
+                      "trimmed": true,
+                      "warnings": [],
+                      "width": 812
+                    }
+                  ],
+                  "labels": 1,
+                  "printer": "MUNBYN_ITPP941AP",
+                  "rule": "Everything else",
+                  "size": "4x6",
+                  "warnings": []
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad options, no file, or a path instead of a file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such printer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Too many files or pages, or a file is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Not a PDF, SVG or image.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unreadable file or unsupported size.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for Retry-After seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Request from a browser or another host.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/jobs": {
+      "get": {
+        "operationId": "listJobs",
+        "tags": [
+          "Printing"
+        ],
+        "summary": "List recent jobs",
+        "description": "Jobs printed from HTTP uploads since Peel Good Inc. opened, newest first.",
+        "responses": {
+          "200": {
+            "description": "Jobs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Job"
+                  }
+                },
+                "example": [
+                  {
+                    "action": "countdown",
+                    "codesFound": 2,
+                    "codesMissing": [],
+                    "codesVerified": 2,
+                    "copies": 1,
+                    "created": "2026-10-29T18:53:20Z",
+                    "files": [
+                      "order-1234-label.pdf"
+                    ],
+                    "id": "6F1C2A8E-3B7D-4E51-9C0A-2D4E5F6A7B8C",
+                    "labelDetails": [
+                      {
+                        "codes": [
+                          {
+                            "payload": "1Z999AA10123456784",
+                            "scannable": true,
+                            "severity": "ok",
+                            "symbology": "QR"
+                          }
+                        ],
+                        "fit": "fill",
+                        "index": 0,
+                        "ink": "crisp",
+                        "placement": "fill, trimmed (trimmed to content), 100.0%, not turned",
+                        "rotated": false,
+                        "scalePercent": 100,
+                        "trimmed": true,
+                        "warnings": []
+                      },
+                      {
+                        "codes": [
+                          {
+                            "payload": "1Z999AA10123456784",
+                            "scannable": true,
+                            "severity": "ok",
+                            "symbology": "QR"
+                          }
+                        ],
+                        "fit": "fill",
+                        "index": 1,
+                        "ink": "crisp",
+                        "placement": "fill, trimmed (trimmed to content), 100.0%, not turned",
+                        "rotated": false,
+                        "scalePercent": 100,
+                        "trimmed": true,
+                        "warnings": []
+                      }
+                    ],
+                    "labels": 2,
+                    "printer": "MUNBYN_ITPP941AP",
+                    "printerJobID": "MUNBYN_ITPP941AP-42",
+                    "rule": "Everything else",
+                    "size": "4x6",
+                    "source": "upload",
+                    "status": "printed",
+                    "warnings": []
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Request from a browser or another host.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "printer_not_found",
+                    "message": "Printer Zebra not found."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "operationId": "openAPI",
+        "tags": [
+          "Docs"
+        ],
+        "summary": "Get this document",
+        "description": "The OpenAPI 3.1 description of this API. No token needed.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OpenAPI document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Contents of ~/Library/Application Support/Peel Good/token."
+      }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ],
+            "description": "Always ok."
+          },
+          "version": {
+            "type": "string",
+            "description": "App version."
+          },
+          "http": {
+            "type": "boolean",
+            "description": "HTTP API is on."
+          },
+          "mcp": {
+            "type": "boolean",
+            "description": "MCP server is on."
+          },
+          "port": {
+            "type": "integer",
+            "description": "Port the server listens on."
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "http",
+          "mcp",
+          "port"
+        ]
+      },
+      "Printer": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "CUPS queue name. Use it to address the printer."
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Name shown in the app."
+          },
+          "model": {
+            "type": "string",
+            "description": "Make and model."
+          },
+          "isDefault": {
+            "type": "boolean",
+            "description": "The default printer."
+          },
+          "isLabelPrinter": {
+            "type": "boolean",
+            "description": "A 4 in thermal printer (prints 1-bit labels)."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "printing",
+              "stopped",
+              "unknown"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "description": "Current label size, width x height in inches."
+          },
+          "fit": {
+            "type": "string",
+            "enum": [
+              "fill",
+              "fit-page",
+              "direct",
+              "cover"
+            ]
+          },
+          "ink": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "crisp",
+              "photo",
+              "halftone"
+            ]
+          },
+          "scale": {
+            "type": "number",
+            "description": "Direct placement's scale, in percent."
+          },
+          "darkness": {
+            "type": "integer",
+            "minimum": -30,
+            "maximum": 30,
+            "description": "Zebra only, when set: added to the printer's own darkness for Peel Good's labels (^MD)."
+          },
+          "printSpeed": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 14,
+            "description": "Zebra only, when set: print speed for Peel Good's labels, in/s (^PR)."
+          }
+        },
+        "required": [
+          "name",
+          "displayName",
+          "model",
+          "isDefault",
+          "isLabelPrinter",
+          "state",
+          "size",
+          "fit",
+          "ink"
+        ]
+      },
+      "Clip": {
+        "type": "object",
+        "description": "How far the page runs off each edge of the label, in mm, as the label prints. Absent when nothing is clipped.",
+        "properties": {
+          "left": {
+            "type": "number",
+            "description": "mm"
+          },
+          "right": {
+            "type": "number",
+            "description": "mm"
+          },
+          "top": {
+            "type": "number",
+            "description": "mm"
+          },
+          "bottom": {
+            "type": "number",
+            "description": "mm"
+          }
+        },
+        "required": [
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ]
+      },
+      "Size": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "string",
+            "description": "Width x height in inches. Pass this as size."
+          },
+          "display": {
+            "type": "string",
+            "description": "Size as shown in the app."
+          },
+          "widthInches": {
+            "type": "number"
+          },
+          "heightInches": {
+            "type": "number"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "printer",
+              "catalog"
+            ],
+            "description": "Reported by the printer, or a standard roll size."
+          },
+          "supported": {
+            "type": "boolean",
+            "description": "The printer can print this size."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the size isn't supported."
+          },
+          "current": {
+            "type": "boolean",
+            "description": "The size set for this printer."
+          }
+        },
+        "required": [
+          "size",
+          "display",
+          "widthInches",
+          "heightInches",
+          "source",
+          "supported",
+          "current"
+        ]
+      },
+      "PrintUpload": {
+        "type": "object",
+        "description": "Up to 10 files, each sent as a part named file, up to 25 MB each and 50 pages in all. Every page of every file prints.",
+        "properties": {
+          "file": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "binary"
+            }
+          },
+          "printer": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string"
+          },
+          "fit": {
+            "type": "string",
+            "enum": [
+              "fill",
+              "fit-page",
+              "direct",
+              "cover"
+            ],
+            "description": "Placement. fill: trims white margins and enlarges (or shrinks) the label to the edges; fit-page: prints the whole page as designed: no trim, never scaled up, scaled down only to fit, centred; direct: physical size, 1 mm on the page is 1 mm on the label (times scale): no trim, no auto-scaling, turned only to match the label's orientation, centred; what falls off the label is clipped and reported; cover: trims white margins and covers the label, cutting off what overflows. A value given here wins over the matching rule's, which wins over the printer's setting. Defaults to the printer's setting (fill unless changed). Older names still work: fit means fill, as-is means fit-page."
+          },
+          "scale": {
+            "type": "number",
+            "description": "Direct placement only: percent of physical size, 25 to 400. 100 prints 1 mm on the page as 1 mm on the label; 95 or 105 nudge it smaller or bigger. A value given here wins over the matching rule's, which wins over the printer's setting (100 unless changed)."
+          },
+          "rotate": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "none",
+              "cw",
+              "ccw"
+            ],
+            "description": "auto turns the page when the placement needs it; none keeps it as drawn."
+          },
+          "ink": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "crisp",
+              "photo",
+              "halftone"
+            ]
+          },
+          "snap": {
+            "type": "boolean",
+            "description": "Fit barcodes to the printer's dot grid (default true): bars become whole dots, and the label ends up at most 5% smaller than without snapping. false prints codes at the size the placement gives them. A value given here wins over the matching rule's."
+          },
+          "copies": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "file"
+        ]
+      },
+      "Code": {
+        "type": "object",
+        "properties": {
+          "symbology": {
+            "type": "string",
+            "description": "QR, Code128, DataMatrix, and so on."
+          },
+          "payload": {
+            "type": "string"
+          },
+          "scannable": {
+            "type": "boolean",
+            "description": "Still decodes from the finished label."
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "caution",
+              "error"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbology",
+          "payload",
+          "scannable"
+        ]
+      },
+      "Job": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "upload"
+            ],
+            "description": "Files sent with the request."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "printed",
+              "cancelled",
+              "failed",
+              "waiting"
+            ],
+            "description": "waiting: still counting down, or waiting for Print in the preview, when the reply was sent. List jobs to see how it ended."
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "printer": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string"
+          },
+          "copies": {
+            "type": "integer"
+          },
+          "labels": {
+            "type": "integer",
+            "description": "Labels per copy: one per page."
+          },
+          "codesFound": {
+            "type": "integer",
+            "description": "Barcodes and QR codes found on the source."
+          },
+          "codesVerified": {
+            "type": "integer",
+            "description": "Codes that still scan on the label."
+          },
+          "codesMissing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Payloads of codes that won't scan."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "printerJobID": {
+            "type": "string",
+            "description": "Job id from the print system."
+          },
+          "error": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string",
+            "description": "The rule that matched, or Everything else."
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "countdown",
+              "review"
+            ],
+            "description": "countdown: prints after the countdown unless cancelled. review: waits for Print in the preview."
+          },
+          "labelDetails": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabelInfo"
+            },
+            "description": "Per label, once composed."
+          }
+        },
+        "required": [
+          "id",
+          "created",
+          "source",
+          "status",
+          "files",
+          "printer",
+          "size",
+          "copies",
+          "labels",
+          "codesFound",
+          "codesVerified",
+          "codesMissing",
+          "warnings"
+        ]
+      },
+      "LabelInfo": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "ink": {
+            "type": "string",
+            "enum": [
+              "crisp",
+              "photo",
+              "halftone"
+            ],
+            "description": "The ink used. Auto picks one per label."
+          },
+          "scalePercent": {
+            "type": "number",
+            "description": "Source to label scale."
+          },
+          "rotated": {
+            "type": "boolean"
+          },
+          "fit": {
+            "type": "string",
+            "enum": [
+              "fill",
+              "fit-page",
+              "direct",
+              "cover"
+            ],
+            "description": "The placement used."
+          },
+          "clippedMM": {
+            "$ref": "#/components/schemas/Clip"
+          },
+          "trimmed": {
+            "type": "boolean",
+            "description": "White margins were cut off. Never in fit-page or direct."
+          },
+          "placement": {
+            "type": "string",
+            "description": "Mode, trim, scale and rotation in words, for example \"direct, whole page, no trim, 100.0%, turned clockwise, clipped 3.0 mm left/right, 3.0 mm top/bottom\"."
+          },
+          "codes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Code"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "index",
+          "ink",
+          "scalePercent",
+          "rotated",
+          "codes",
+          "warnings"
+        ]
+      },
+      "LabelPreview": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "ink": {
+            "type": "string",
+            "enum": [
+              "crisp",
+              "photo",
+              "halftone"
+            ],
+            "description": "The ink used. Auto picks one per label."
+          },
+          "scalePercent": {
+            "type": "number",
+            "description": "Source to label scale."
+          },
+          "rotated": {
+            "type": "boolean"
+          },
+          "fit": {
+            "type": "string",
+            "enum": [
+              "fill",
+              "fit-page",
+              "direct",
+              "cover"
+            ],
+            "description": "The placement used."
+          },
+          "clippedMM": {
+            "$ref": "#/components/schemas/Clip"
+          },
+          "trimmed": {
+            "type": "boolean",
+            "description": "White margins were cut off. Never in fit-page or direct."
+          },
+          "placement": {
+            "type": "string",
+            "description": "Mode, trim, scale and rotation in words, for example \"direct, whole page, no trim, 100.0%, turned clockwise, clipped 3.0 mm left/right, 3.0 mm top/bottom\"."
+          },
+          "codes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Code"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "width": {
+            "type": "integer",
+            "description": "Pixels at printer resolution."
+          },
+          "height": {
+            "type": "integer"
+          },
+          "png": {
+            "type": "string",
+            "format": "byte",
+            "description": "PNG image, base64."
+          }
+        },
+        "required": [
+          "index",
+          "ink",
+          "scalePercent",
+          "rotated",
+          "codes",
+          "warnings",
+          "width",
+          "height",
+          "png"
+        ]
+      },
+      "Preview": {
+        "type": "object",
+        "properties": {
+          "printer": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string",
+            "description": "The rule that matched, or Everything else."
+          },
+          "copies": {
+            "type": "integer"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "countdown",
+              "review"
+            ],
+            "description": "What printing would do."
+          },
+          "labels": {
+            "type": "integer"
+          },
+          "codesFound": {
+            "type": "integer"
+          },
+          "codesVerified": {
+            "type": "integer"
+          },
+          "codesMissing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabelPreview"
+            }
+          }
+        },
+        "required": [
+          "printer",
+          "size",
+          "copies",
+          "action",
+          "labels",
+          "codesFound",
+          "codesVerified",
+          "codesMissing",
+          "warnings",
+          "images"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Stable code, for example printer_not_found."
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      }
+    }
+  }
+}
