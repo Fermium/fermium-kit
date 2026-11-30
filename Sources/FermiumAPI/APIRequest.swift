@@ -50,12 +50,15 @@ public struct APIReply: Sendable {
     public var headers: [(String, String)]
     public var body: Data
     public var errorCode: String?
+    public var stream: AsyncThrowingStream<Data, Error>?
 
-    public init(status: Int, headers: [(String, String)] = [], body: Data = Data(), errorCode: String? = nil) {
+    public init(status: Int, headers: [(String, String)] = [], body: Data = Data(), errorCode: String? = nil,
+                stream: AsyncThrowingStream<Data, Error>? = nil) {
         self.status = status
         self.headers = headers
         self.body = body
         self.errorCode = errorCode
+        self.stream = stream
     }
 
     public static func json(_ value: JSONValue, status: Int = 200) -> APIReply {

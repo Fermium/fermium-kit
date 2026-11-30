@@ -73,7 +73,7 @@ final class Harness: Sendable {
     var token: String { server.state.snapshot.token }
 
     init(description: APIDescription = SampleAPI.description, handler: any APIHandler = SampleAPI.Handler(), limits: APILimits? = nil,
-         docs: APIDocs = SampleAPI.docs) throws {
+         docs: APIDocs = SampleAPI.docs, mcp: MCPConfiguration? = nil) throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("fermium-api-\(UUID().uuidString)", isDirectory: true)
         tokenURL = directory.appendingPathComponent("token")
         port = RawHTTP.freePort()
@@ -83,7 +83,8 @@ final class Harness: Sendable {
             tokenStore: TokenStore(url: tokenURL),
             limits: limits ?? APILimits(maxBodyBytes: 64 * 1024 * 1024, requestsPerMinute: 120, buckets: ["print": 30]),
             description: description,
-            docs: docs
+            docs: docs,
+            mcp: mcp
         )
         server = APIServer(configuration: configuration, handler: handler)
     }
@@ -109,16 +110,16 @@ final class Harness: Sendable {
         RawRequest(method: "POST", path: path, headers: auth([("Content-Type", type)] + headers), body: body)
     }
 
-    func send(_ request: RawRequest, headersOnly: Bool = false) async -> RawResponse? {
-        await RawHTTP.send(port: port, request, headersOnly: headersOnly)
+    func send(_ request: RawRequest, mode: ReadMode = .toEnd) async -> RawResponse? {
+        await RawHTTP.send(port: port, request, mode: mode)
     }
 
-    func exchange(_ request: RawRequest, headersOnly: Bool = false) async -> RawResponse {
-        await send(request, headersOnly: headersOnly) ?? RawResponse(status: 0, headers: [], body: Data())
+    func exchange(_ request: RawRequest, mode: ReadMode = .toEnd) async -> RawResponse {
+        await send(request, mode: mode) ?? RawResponse(status: 0, headers: [], body: Data())
     }
 
-    func matches(_ name: String, _ request: RawRequest, headersOnly: Bool = false) async throws -> RawResponse {
-        let response = await exchange(request, headersOnly: headersOnly)
+    func matches(_ name: String, _ request: RawRequest, mode: ReadMode = .toEnd) async throws -> RawResponse {
+        let response = await exchange(request, mode: mode)
         let rendered = Golden.render(request, response, port: port, token: token)
         let diff = firstDifference(rendered, try fixture(name + ".golden"))
         #expect(diff == nil, "\(name): \(diff ?? "")")
@@ -143,20 +144,27 @@ enum Golden {
         lines.append("status: \(response.status)")
         for name in recorded {
             guard let value = response.header(name) else { lines.append("\(name): (absent)"); continue }
-            if name == "Retry-After", Int(value) != nil { lines.append("\(name): <seconds>") } else { lines.append("\(name): \(value)") }
+            if name == "Mcp-Session-Id" {
+                lines.append("\(name): (present)")
+            } else if name == "Retry-After", Int(value) != nil {
+                lines.append("\(name): <seconds>")
+            } else {
+                lines.append("\(name): \(value)")
+            }
         }
         let names = Set(response.headers.map { $0.0.lowercased() }).subtracting(unrecorded).sorted()
         lines.append("header-names: " + names.joined(separator: ", "))
         lines.append("body:")
-        lines.append(body(response, port: port, token: token))
+        lines.append(body(request, response, port: port, token: token))
         return normalise(lines.joined(separator: "\n"), port: port, token: token) + "\n"
     }
 
-    static func body(_ response: RawResponse, port: Int, token: String) -> String {
+    static func body(_ request: RawRequest, _ response: RawResponse, port: Int, token: String) -> String {
         if response.body.isEmpty { return "(empty)" }
         let raw = String(decoding: response.body, as: UTF8.self)
-        let hash = "\nbody-sha256: " + SHA256.hash(data: Data(normalise(raw, port: port, token: token).utf8)).map { String(format: "%02x", $0) }.joined()
+        let hash = request.path.hasPrefix("/mcp") ? "" : "\nbody-sha256: " + SHA256.hash(data: Data(normalise(raw, port: port, token: token).utf8)).map { String(format: "%02x", $0) }.joined()
         let type = response.header("Content-Type")?.lowercased() ?? ""
+        if type.hasPrefix("text/event-stream") { return canonicalEvents(raw) }
         if type.hasPrefix("application/json"), let object = try? JSONSerialization.jsonObject(with: response.body, options: [.fragmentsAllowed]),
            let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes, .fragmentsAllowed]) {
             return String(decoding: data, as: UTF8.self) + "\n(\(raw.hasSuffix("\n") ? "trailing newline" : "no trailing newline"))" + hash
@@ -164,9 +172,21 @@ enum Golden {
         return raw + (raw.hasSuffix("\n") ? "" : "\n(no trailing newline)") + hash
     }
 
+    static func canonicalEvents(_ raw: String) -> String {
+        raw.components(separatedBy: "\n").map { line in
+            guard line.hasPrefix("data:") else { return line }
+            let payload = String(line.dropFirst(5)).trimmingCharacters(in: .whitespaces)
+            guard let object = try? JSONSerialization.jsonObject(with: Data(payload.utf8), options: [.fragmentsAllowed]),
+                  let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes, .fragmentsAllowed]) else { return line }
+            return "data: " + String(decoding: data, as: UTF8.self)
+        }.joined(separator: "\n")
+    }
+
     static func normalise(_ text: String, port: Int, token: String) -> String {
         var out = token.isEmpty ? text : text.replacingOccurrences(of: token, with: "<token>")
         out = replace("(?<![0-9])\(port)(?![0-9])", in: out, with: "<port>")
+        out = replace("(?<![0-9.])\(NSRegularExpression.escapedPattern(for: SampleAPI.identity.version))(?![0-9]|\\.[0-9])", in: out, with: "<version>")
+        out = replace("[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}", in: out, with: "<uuid>")
         return replace("Try again in \\d+ seconds", in: out, with: "Try again in <n> seconds")
     }
 

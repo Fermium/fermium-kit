@@ -183,8 +183,8 @@ private func run(_ body: (Harness) async throws -> Void, limits: APILimits? = ni
             #expect(page.status == 200)
             #expect(page.header("Content-Type") == "text/html; charset=utf-8")
             #expect(page.text == description.docsHTML(port: h.port, theme: .paper, intro: SampleAPI.intro(port: h.port)))
-            _ = try await h.matches("docs-head-page", RawRequest(method: "HEAD", path: "/"), headersOnly: true)
-            _ = try await h.matches("docs-head-openapi", RawRequest(method: "HEAD", path: "/openapi.json"), headersOnly: true)
+            _ = try await h.matches("docs-head-page", RawRequest(method: "HEAD", path: "/"), mode: .headersOnly)
+            _ = try await h.matches("docs-head-openapi", RawRequest(method: "HEAD", path: "/openapi.json"), mode: .headersOnly)
         }
     }
 

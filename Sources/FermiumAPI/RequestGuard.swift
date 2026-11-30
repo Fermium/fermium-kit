@@ -40,10 +40,10 @@ public struct RequestGuard: Sendable {
         guard let origin else { return nil }
         switch policy {
         case .refuseAny:
-            AppLog.info("api", "refused \(method) \(path): request has an Origin header")
+            AppLog.warning("api", "refused \(method) \(path): request has an Origin header")
         case .allowLoopback:
             if Self.isLocalOrigin(origin) { return nil }
-            AppLog.info("api", "refused \(method) \(path) from origin \(origin)")
+            AppLog.warning("api", "refused \(method) \(path) from origin \(origin)")
         }
         return .error(code: "origin_not_allowed", message: wire("Requests from web pages aren't allowed"), status: 403)
     }
@@ -59,7 +59,7 @@ public struct RequestGuard: Sendable {
         } else {
             reason = "wrong token"
         }
-        AppLog.info("api", "auth failed for \(method) \(path): \(reason)")
+        AppLog.warning("api", "auth failed for \(method) \(path): \(reason)")
         return .error(code: "unauthorized",
                       message: wire("Send the token from ~/Library/Application Support/\(identity.folderName)/token as a bearer token"),
                       status: 401,

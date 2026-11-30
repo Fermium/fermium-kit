@@ -63,11 +63,13 @@ struct APIResponder: HTTPResponder {
     let guardrail: RequestGuard
     let templates: [(Endpoint, PathTemplate)]
     let prefixes: Set<String>
+    let sessions: MCPSessions?
 
-    init(configuration: APIConfiguration, handler: any APIHandler, state: APIServerState) {
+    init(configuration: APIConfiguration, handler: any APIHandler, state: APIServerState, sessions: MCPSessions? = nil) {
         self.configuration = configuration
         self.handler = handler
         self.state = state
+        self.sessions = sessions
         limiter = RateLimiter(limits: configuration.limits)
         guardrail = RequestGuard(identity: configuration.identity)
         templates = configuration.description.endpoints.map { ($0, PathTemplate($0.path)) }
@@ -81,7 +83,13 @@ struct APIResponder: HTTPResponder {
         let ms = (ContinuousClock.now - started).components
         let elapsed = Double(ms.seconds) * 1000 + Double(ms.attoseconds) / 1e15
         let line = "\(request.method.rawValue) \(path) \(reply.status) \(String(format: "%.0f", elapsed)) ms\(reply.errorCode.map { " (\($0))" } ?? "")"
-        if reply.status >= 500 { AppLog.error("api", line) } else { AppLog.info("api", line) }
+        if reply.status >= 500 {
+            AppLog.error("api", line)
+        } else if reply.status >= 400 {
+            AppLog.warning("api", line)
+        } else {
+            AppLog.info("api", line)
+        }
         return Self.response(reply)
     }
 
@@ -101,6 +109,18 @@ struct APIResponder: HTTPResponder {
                 return .text(page, type: "text/html; charset=utf-8")
             }
             return .text(String(decoding: configuration.description.openAPIJSON(port: s.port), as: UTF8.self), type: "application/json; charset=utf-8")
+        }
+
+        if path == "/mcp", let sessions, let mcp = configuration.mcp {
+            guard s.mcp else { return .error(.notFound(wire("MCP server is off"), code: "mcp_off")) }
+            if mcp.originPolicy == .refuseAny,
+               let refused = guardrail.checkOrigin(request.headers[.origin], policy: .refuseAny, method: method, path: path) { return refused }
+            if let refused = guardrail.checkBearer(request.headers[.authorization], token: s.token, method: method, path: path) { return refused }
+            guard let apiRequest = await collect(request, path: path) else {
+                let megabytes = configuration.limits.maxBodyBytes / 1_048_576
+                return .error(code: "too_large", message: wire("Requests can be at most \(megabytes) MB"), status: 413)
+            }
+            return await sessions.handle(apiRequest)
         }
 
         let parts = path.split(separator: "/", omittingEmptySubsequences: true).map { $0.removingPercentEncoding ?? String($0) }
@@ -158,7 +178,11 @@ struct APIResponder: HTTPResponder {
         }
         fields[.cacheControl] = fields[.cacheControl] ?? "no-store"
         fields[.init("X-Content-Type-Options")!] = "nosniff"
-        return Hummingbird.Response(status: HTTPResponse.Status(code: reply.status), headers: fields, body: ResponseBody(byteBuffer: ByteBuffer(bytes: reply.body)))
+        let status = HTTPResponse.Status(code: reply.status)
+        if let stream = reply.stream {
+            return Hummingbird.Response(status: status, headers: fields, body: ResponseBody(asyncSequence: stream.map { ByteBuffer(bytes: $0) }))
+        }
+        return Hummingbird.Response(status: status, headers: fields, body: ResponseBody(byteBuffer: ByteBuffer(bytes: reply.body)))
     }
 }
 
@@ -170,6 +194,7 @@ public final class APIServer: Sendable {
     public let configuration: APIConfiguration
     public let state: APIServerState
     private let handler: any APIHandler
+    private let sessions: MCPSessions?
     private let onExit: @Sendable (Error?) -> Void
     private let task = OSAllocatedUnfairLock<Task<Void, Never>?>(initialState: nil)
 
@@ -177,7 +202,9 @@ public final class APIServer: Sendable {
         self.configuration = configuration
         self.handler = handler
         self.onExit = onExit
-        state = APIServerState(token: configuration.tokenStore.load(), http: true, mcp: configuration.mcp != nil, port: configuration.port)
+        let state = APIServerState(token: configuration.tokenStore.load(), http: true, mcp: configuration.mcp != nil, port: configuration.port)
+        self.state = state
+        sessions = configuration.mcp.map { MCPSessions(configuration: $0, identity: configuration.identity, state: state) }
     }
 
     @discardableResult
@@ -189,7 +216,7 @@ public final class APIServer: Sendable {
         let state = state
         let port = configuration.port
         let app = Application(
-            responder: APIResponder(configuration: configuration, handler: handler, state: state),
+            responder: APIResponder(configuration: configuration, handler: handler, state: state, sessions: sessions),
             server: .http1(configuration: .init(idleTimeout: .seconds(600))),
             configuration: .init(address: .hostname("127.0.0.1", port: port), serverName: nil),
             onServerRunning: { channel in
@@ -226,6 +253,7 @@ public final class APIServer: Sendable {
             defer { current = nil }
             return current
         }) else { return }
+        await sessions?.closeAll()
         running.cancel()
         await running.value
     }

@@ -2,10 +2,6 @@
 import FermiumCore
 import Foundation
 
-public struct MCPConfiguration: Sendable {
-    public init() {}
-}
-
 public struct APILimits: Sendable {
     public var maxBodyBytes: Int
     public var requestsPerMinute: Int

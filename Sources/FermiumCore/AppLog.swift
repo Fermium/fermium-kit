@@ -23,6 +23,7 @@ public enum AppLog {
 
     public static func debug(_ category: String, _ message: @autoclosure () -> String) { write("DEBUG", category, message()) }
     public static func info(_ category: String, _ message: @autoclosure () -> String) { write("INFO ", category, message()) }
+    public static func warning(_ category: String, _ message: @autoclosure () -> String) { write("WARN ", category, message()) }
     public static func error(_ category: String, _ message: @autoclosure () -> String) { write("ERROR", category, message()) }
 
     public static func flush() { queue.sync {} }
@@ -36,6 +37,7 @@ public enum AppLog {
         guard let (identity, configuredPaths, logger) = snapshot else { return }
         switch level {
         case "DEBUG": logger.debug("\(message, privacy: .public)")
+        case "WARN ": logger.warning("\(message, privacy: .public)")
         case "ERROR": logger.error("\(message, privacy: .public)")
         default: logger.notice("\(message, privacy: .public)")
         }

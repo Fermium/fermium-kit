@@ -21,18 +21,24 @@ struct RawResponse {
     var text: String { String(decoding: body, as: UTF8.self) }
 }
 
+enum ReadMode {
+    case toEnd
+    case headersOnly
+    case firstEvent
+}
+
 enum RawHTTP {
-    static func send(port: Int, _ request: RawRequest, headersOnly: Bool = false) async -> RawResponse? {
-        await Task.detached { blocking(port: port, request, headersOnly: headersOnly) }.value
+    static func send(port: Int, _ request: RawRequest, mode: ReadMode = .toEnd, idle: Int = 10) async -> RawResponse? {
+        await Task.detached { blocking(port: port, request, mode: mode, idle: idle) }.value
     }
 
-    private static func blocking(port: Int, _ request: RawRequest, headersOnly: Bool) -> RawResponse? {
+    private static func blocking(port: Int, _ request: RawRequest, mode: ReadMode, idle: Int) -> RawResponse? {
         let fd = socket(AF_INET, SOCK_STREAM, 0)
         guard fd >= 0 else { return nil }
         defer { close(fd) }
         var one: Int32 = 1
         setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
-        var timeout = timeval(tv_sec: 10, tv_usec: 0)
+        var timeout = timeval(tv_sec: idle, tv_usec: 0)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
         var addr = sockaddr_in()
         addr.sin_family = sa_family_t(AF_INET)
@@ -76,9 +82,10 @@ enum RawHTTP {
                 }
             }
             if let end = headEnd {
-                if headersOnly { break }
+                if mode == .headersOnly { break }
                 let raw = Data(buffer[end...])
                 let chunked = headers.contains { $0.0.lowercased() == "transfer-encoding" && $0.1.lowercased().contains("chunked") }
+                if mode == .firstEvent, hasDataEvent(String(decoding: chunked ? decodeChunked(raw).data : raw, as: UTF8.self)) { break }
                 if chunked, decodeChunked(raw).finished { break }
                 if !chunked, let length = headers.first(where: { $0.0.lowercased() == "content-length" }).flatMap({ Int($0.1) }), raw.count >= length { break }
             }
@@ -87,8 +94,14 @@ enum RawHTTP {
         guard let end = headEnd else { return nil }
         let raw = Data(buffer[end...])
         let chunked = headers.contains { $0.0.lowercased() == "transfer-encoding" && $0.1.lowercased().contains("chunked") }
-        let body = headersOnly ? Data() : (chunked ? decodeChunked(raw).data : raw)
+        let body = mode == .headersOnly ? Data() : (chunked ? decodeChunked(raw).data : raw)
         return RawResponse(status: status, headers: headers, body: body)
+    }
+
+    private static func hasDataEvent(_ text: String) -> Bool {
+        text.components(separatedBy: "\n\n").dropLast().contains { event in
+            event.components(separatedBy: "\n").contains { $0.hasPrefix("data:") && !$0.dropFirst(5).trimmingCharacters(in: .whitespaces).isEmpty }
+        }
     }
 
     private static func decodeChunked(_ raw: Data) -> (data: Data, finished: Bool) {
