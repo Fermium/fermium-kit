@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 TAP="${1:?usage: bump-cask.sh <tap-dir> <app-dir> <slug> <version> <sha256> [formula-name formula-url formula-sha]}"
-APPDIR="${2:?}"
+APPDIR="$(cd "${2:?}" && pwd)"
 SLUG="${3:?}"
 VERSION="${4:?}"
 SHA="${5:?}"
