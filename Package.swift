@@ -14,10 +14,18 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.1"),
+        .package(url: "https://github.com/hummingbird-project/hummingbird.git", from: "2.28.0"),
+        .package(url: "https://github.com/apple/swift-http-types.git", from: "1.3.0"),
+        .package(url: "https://github.com/apple/swift-log.git", from: "1.6.0"),
     ],
     targets: [
         .target(name: "FermiumCore"),
-        .target(name: "FermiumAPI", dependencies: ["FermiumCore"]),
+        .target(name: "FermiumAPI", dependencies: [
+            "FermiumCore",
+            .product(name: "Hummingbird", package: "hummingbird"),
+            .product(name: "HTTPTypes", package: "swift-http-types"),
+            .product(name: "Logging", package: "swift-log"),
+        ]),
         .target(name: "FermiumTesting", dependencies: ["FermiumCore"]),
         .target(name: "FermiumUI", dependencies: ["FermiumCore"]),
         .target(name: "FermiumUpdates", dependencies: [
