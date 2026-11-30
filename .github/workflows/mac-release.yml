@@ -1,0 +1,270 @@
+name: mac-release
+
+on:
+  workflow_call:
+    inputs:
+      slug:
+        type: string
+        default: ""
+      kit-ref:
+        type: string
+        default: main
+      xcode:
+        type: string
+        default: "26.6"
+      runner:
+        type: string
+        default: macos-26
+      run-tests:
+        type: boolean
+        default: true
+      publish:
+        type: boolean
+        default: true
+      cask-source:
+        type: string
+        default: fermium
+      tap-required:
+        type: boolean
+        default: false
+      formula:
+        type: string
+        default: ""
+      plist:
+        type: string
+        default: Resources/Info.plist
+      dry-run:
+        type: boolean
+        default: false
+      release-notes:
+        type: string
+        default: ""
+    secrets:
+      DEVELOPER_ID_P12:
+        required: false
+      DEVELOPER_ID_P12_PASSWORD:
+        required: false
+      NOTARY_KEY_P8:
+        required: false
+      NOTARY_KEY_ID:
+        required: false
+      NOTARY_ISSUER_ID:
+        required: false
+      SPARKLE_ED_KEY:
+        required: false
+      FERMIUM_PUBLISH_TOKEN:
+        required: false
+      TAP_GITHUB_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 60
+    env:
+      SLUG: ${{ inputs.slug || github.event.repository.name }}
+      DRY_RUN: ${{ inputs.dry-run }}
+    outputs:
+      slug: ${{ inputs.slug || github.event.repository.name }}
+      name: ${{ steps.conf.outputs.name }}
+      version: ${{ steps.version.outputs.version }}
+      build: ${{ github.run_number }}
+      artifact_sha256: ${{ steps.package.outputs.artifact_sha256 }}
+      ed_signature: ${{ steps.sparkle.outputs.signature }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: Fermium/fermium-kit
+          ref: ${{ inputs.kit-ref }}
+          path: .kit
+      - name: Select Xcode
+        env:
+          XCODE_VERSION: ${{ inputs.xcode }}
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
+      - name: Release config
+        id: conf
+        run: |
+          [[ -f packaging/release.conf ]] || { echo "packaging/release.conf is missing" >&2; exit 1; }
+          source packaging/release.conf
+          : "${NAME:?packaging/release.conf must set NAME}"
+          : "${STEM:?packaging/release.conf must set STEM}"
+          echo "name=${NAME}" >> "$GITHUB_OUTPUT"
+          echo "ARTIFACT=${ARTIFACT:-dmg}" >> "$GITHUB_ENV"
+      - name: Version
+        id: version
+        run: |
+          if [[ "$DRY_RUN" == true ]]; then
+            version="0.0.0-dry"
+          elif [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            echo "a release runs on a tag, not on ${GITHUB_REF}" >&2
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+      - name: Stamp the version
+        env:
+          PLIST: ${{ inputs.plist }}
+        run: |
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${VERSION}" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER}" "$PLIST"
+      - name: Check the build number
+        if: inputs.dry-run != true
+        run: .kit/scripts/check-build-number.sh "$SLUG" "$GITHUB_RUN_NUMBER"
+      - name: Signing identity
+        env:
+          DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+        run: |
+          if [[ -z "$DEVELOPER_ID_P12" ]]; then
+            if [[ "$DRY_RUN" == true ]]; then
+              echo "::warning::No signing secrets here, so this dry run is ad hoc signed and not notarised."
+              exit 0
+            fi
+            echo "::error::The signing secrets aren't set. An ad hoc signed build is never published."
+            exit 1
+          fi
+          .kit/scripts/ci-keychain.sh
+      - name: Test
+        if: inputs.run-tests
+        run: swift test
+      - name: Build, sign and notarise
+        id: package
+        env:
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          .kit/scripts/package-release.sh "$VERSION" dist
+          file="$(ls dist/*.dmg 2>/dev/null | head -1 || true)"
+          [[ -n "$file" ]] || file="$(ls dist/*.zip | head -1)"
+          echo "artifact_sha256=$(shasum -a 256 "$file" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Remove the signing keychain
+        if: always()
+        run: .kit/scripts/ci-keychain.sh --cleanup
+      - name: Sign the update
+        id: sparkle
+        env:
+          SPARKLE_ED_KEY: ${{ secrets.SPARKLE_ED_KEY }}
+        run: |
+          if [[ -z "$SPARKLE_ED_KEY" ]]; then
+            echo "::warning::SPARKLE_ED_KEY isn't set, so this release isn't offered as an update."
+            exit 0
+          fi
+          file="$(ls dist/*.dmg 2>/dev/null | head -1 || true)"
+          [[ -n "$file" ]] || file="$(ls dist/*.zip | head -1)"
+          sig="$(printf '%s' "$SPARKLE_ED_KEY" | .build/artifacts/sparkle/Sparkle/bin/sign_update --ed-key-file - -p "$file")"
+          echo "signature=${sig}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: inputs.dry-run != true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ needs.build.outputs.name }} ${{ needs.build.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            --title "$TITLE"
+
+  publish-website:
+    needs: build
+    if: inputs.dry-run != true && inputs.publish
+    runs-on: ubuntu-latest
+    env:
+      TOKEN: ${{ secrets.FERMIUM_PUBLISH_TOKEN }}
+    steps:
+      - name: Check for the publish token
+        if: env.TOKEN == ''
+        run: echo "::warning::FERMIUM_PUBLISH_TOKEN isn't set, so fermium.ltd.uk wasn't updated."
+      - uses: actions/checkout@v7
+        if: env.TOKEN != ''
+        with:
+          repository: Fermium/fermium-kit
+          ref: ${{ inputs.kit-ref }}
+          path: .kit
+      - uses: actions/download-artifact@v8
+        if: env.TOKEN != ''
+        with:
+          name: release
+          path: dist
+      - name: Upload and publish
+        if: env.TOKEN != ''
+        env:
+          SLUG: ${{ needs.build.outputs.slug }}
+          VERSION: ${{ needs.build.outputs.version }}
+          BUILD: ${{ needs.build.outputs.build }}
+          ED_SIGNATURE: ${{ needs.build.outputs.ed_signature }}
+          RELEASE_NOTES: ${{ inputs.release-notes }}
+        run: .kit/scripts/publish-fermium.sh
+
+  bump-tap:
+    needs: [build, release, publish-website]
+    if: >-
+      ${{ !cancelled() && inputs.dry-run != true && needs.build.result == 'success' &&
+      ((inputs.cask-source == 'fermium' && needs.publish-website.result == 'success') ||
+      (inputs.cask-source == 'github-release' && needs.release.result == 'success')) }}
+    runs-on: ubuntu-latest
+    env:
+      TAP_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
+      TAP_REPO: fermium/homebrew-tap
+    steps:
+      - name: Check for the tap token
+        if: env.TAP_TOKEN == ''
+        env:
+          TAP_REQUIRED: ${{ inputs.tap-required }}
+        run: |
+          if [[ "$TAP_REQUIRED" == true ]]; then
+            echo "::error::TAP_GITHUB_TOKEN isn't set, so the Homebrew tap wasn't updated."
+            exit 1
+          fi
+          echo "::warning::TAP_GITHUB_TOKEN isn't set, so the Homebrew tap wasn't updated. Bump it by hand."
+      - uses: actions/checkout@v7
+        if: env.TAP_TOKEN != ''
+        with:
+          path: source
+      - uses: actions/checkout@v7
+        if: env.TAP_TOKEN != ''
+        with:
+          repository: Fermium/fermium-kit
+          ref: ${{ inputs.kit-ref }}
+          path: .kit
+      - uses: actions/checkout@v7
+        if: env.TAP_TOKEN != ''
+        with:
+          repository: ${{ env.TAP_REPO }}
+          token: ${{ env.TAP_TOKEN }}
+          path: tap
+      - name: Update the cask
+        if: env.TAP_TOKEN != ''
+        env:
+          SLUG: ${{ needs.build.outputs.slug }}
+          VERSION: ${{ needs.build.outputs.version }}
+          SHA: ${{ needs.build.outputs.artifact_sha256 }}
+          FORMULA: ${{ inputs.formula }}
+        run: |
+          if [[ -n "$FORMULA" ]]; then
+            url="https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/${GITHUB_REF_NAME}.tar.gz"
+            formula_sha="$(curl -fsSL --retry 3 "$url" | shasum -a 256 | cut -d' ' -f1)"
+            .kit/scripts/bump-cask.sh tap source "$SLUG" "$VERSION" "$SHA" "$FORMULA" "$url" "$formula_sha"
+          else
+            .kit/scripts/bump-cask.sh tap source "$SLUG" "$VERSION" "$SHA"
+          fi

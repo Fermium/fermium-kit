@@ -1,0 +1,29 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scripts:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install shellcheck
+        run: command -v shellcheck >/dev/null || brew install shellcheck
+      - name: shellcheck
+        run: shellcheck -x -S warning -e SC2046 scripts/*.sh
+      - name: bash -n
+        run: |
+          for f in scripts/*.sh; do
+            bash -n "$f"
+          done
