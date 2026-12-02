@@ -103,7 +103,7 @@ Pin `kit-ref` to the same tag as the `uses:` ref, so the workflow and the script
 | `stamp-plist` | `true` | stamp `CFBundleShortVersionString` and `CFBundleVersion` into `plist` before building; set `false` when the build script generates its own Info.plist from `VERSION` and `BUILD_NUMBER` |
 | `swiftpm-cache` | `false` | cache the SwiftPM checkouts and artifacts between runs |
 | `dry-run` | `false` | see below |
-| `release-notes` | empty | plain text used first as the release notes; ignored when empty or when it starts with `http` |
+| `release-notes` | empty | Markdown used first as the release notes; ignored when empty or when it starts with `http` |
 
 ### mac-ci.yml inputs
 
@@ -115,14 +115,14 @@ Pin `kit-ref` to the same tag as the `uses:` ref, so the workflow and the script
 
 ## Release notes
 
-Every release carries short plain text notes, never a URL. They go to the website as `releaseNotes` and are the GitHub Release body. `scripts/release-notes.sh <version>` picks the first usable source:
+Every release carries short Markdown notes, never a URL. They go to the website as `releaseNotes` and are the GitHub Release body. `scripts/release-notes.sh <version>` picks the first usable source:
 
 1. The `release-notes` input
 2. `RELEASE_NOTES.md` in the app repo root; when it has a section headed `## <version>` only that section's body is used, otherwise the whole file
 3. The annotated tag message
 4. The subject of the tagged commit
 
-A source that is empty or only a URL is skipped. The text is cut to 1500 characters, heading `#` markers are removed and bullets become `- `. A dry run prints the notes and publishes nothing. `publish-fermium.sh` refuses notes that start with `http://` or `https://`.
+A source that is empty or only a URL is skipped. The text is sent as written (Markdown) and cut to 20,000 characters. A dry run prints the notes and publishes nothing. `publish-fermium.sh` refuses notes that start with `http://` or `https://`.
 
 To write them, put them in `RELEASE_NOTES.md` or in the tag message (`git tag -a vX.Y.Z -m ...`):
 

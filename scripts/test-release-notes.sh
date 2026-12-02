@@ -42,9 +42,9 @@ check tag-message "Tag headline
 - Fewer crashes"
 
 printf '# Notes\n\n* Whole file item\n' > "$work/repo/RELEASE_NOTES.md"
-check whole-file "Notes
+check whole-file "# Notes
 
-- Whole file item"
+* Whole file item"
 
 printf '## 1.2.4\n- Newer\n\n## v1.2.3\n- Right one\n\n## 1.2.2\n- Older\n' > "$work/repo/RELEASE_NOTES.md"
 check version-section "- Right one"
@@ -69,9 +69,9 @@ check url-tag-falls-to-commit "Fix the thing"
 printf 'https://example.com/x\n' > "$work/repo/RELEASE_NOTES.md"
 check url-file-falls-through "Fix the thing"
 
-long="$(printf 'a%.0s' $(seq 1 2000))"
+long="$(printf 'a%.0s' $(seq 1 21000))"
 printf '%s\n' "$long" > "$work/repo/RELEASE_NOTES.md"
 got="$(cd "$work/repo" && bash "$script" 1.2.3)"
-if [[ ${#got} -eq 1500 ]]; then echo "ok limit"; else echo "FAIL limit ${#got}"; fail=1; fi
+if [[ ${#got} -eq 20000 ]]; then echo "ok limit"; else echo "FAIL limit ${#got}"; fail=1; fi
 
 exit "$fail"

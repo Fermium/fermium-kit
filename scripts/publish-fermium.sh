@@ -5,7 +5,7 @@ ED_SIGNATURE="${ED_SIGNATURE:-}"
 RELEASE_NOTES="${RELEASE_NOTES:-}"
 DIST="${DIST:-dist}"
 if [[ "$RELEASE_NOTES" =~ ^[[:space:]]*https?:// ]]; then
-  echo "release notes must be plain text, not a URL" >&2
+  echo "release notes must be Markdown text, not a URL" >&2
   exit 1
 fi
 API="https://fermium.ltd.uk/api/apps/$SLUG/releases/$VERSION"
