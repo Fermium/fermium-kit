@@ -2,12 +2,11 @@
 set -euo pipefail
 version="${1:?usage: release-notes.sh <version>}"
 ref="${REF_NAME:-HEAD}"
-limit=1500
+limit=20000
 
 clean() {
   local s
-  s="$(printf '%s' "$1" | tr -d '\r' \
-    | sed -E 's/^[[:space:]]*#+[[:space:]]*//; s/^([[:space:]]*)[*+•][[:space:]]+/\1- /')"
+  s="$(printf '%s' "$1" | tr -d '\r')"
   s="$(printf '%s' "$s" | sed -e :a -e '/^[[:space:]]*$/{$d;N;ba' -e '}' | sed -e '/./,$!d')"
   s="${s#"${s%%[![:space:]]*}"}"
   s="${s%"${s##*[![:space:]]}"}"
