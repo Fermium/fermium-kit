@@ -1,9 +1,17 @@
 name: ci
 
 on:
-  push:
-    branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    # Docs and marketing changes don't build. A new top-level folder builds unless it is listed here.
+    paths:
+      - "**"
+      - "!docs/**"
+      - "!marketing/**"
+      - "!screenshots/**"
+      - "!clips/**"
+      - "!**.md"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,6 +22,7 @@ concurrency:
 
 jobs:
   scripts:
+    if: github.event.pull_request.draft != true
     runs-on: macos-26
     timeout-minutes: 15
     steps:
@@ -30,10 +39,19 @@ jobs:
       - name: release notes tests
         run: bash scripts/test-release-notes.sh
   swift:
+    if: github.event.pull_request.draft != true
     runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .build
+            ~/Library/Caches/org.swift.swiftpm
+          # No Package.resolved is committed here, so the manifest is the key.
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('Package.swift') }}
+          restore-keys: swiftpm-${{ runner.os }}-
       - name: Test
         run: swift test
       - name: copycheck
